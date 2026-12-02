@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { DatabaseProvider } from '@/db/database-provider';
 import { t } from '@/i18n';
 import { useColorScheme } from '@/ui/hooks/use-color-scheme';
 import { palettes } from '@/ui/theme';
@@ -29,13 +30,15 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="scanner/index"
-          options={{ presentation: 'fullScreenModal', title: t.tabs.scanner }}
-        />
-      </Stack>
+      <DatabaseProvider>
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="scanner/index"
+            options={{ presentation: 'fullScreenModal', title: t.tabs.scanner }}
+          />
+        </Stack>
+      </DatabaseProvider>
     </ThemeProvider>
   );
 }

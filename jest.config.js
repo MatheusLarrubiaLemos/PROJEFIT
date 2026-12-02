@@ -7,6 +7,7 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   testPathIgnorePatterns: ['/node_modules/', '/.expo/', '/dist/'],
+  setupFiles: ['<rootDir>/jest.setup.ts'],
   // Cobertura da lógica pura (PLANO Fase 1: ≥ 95% em src/core).
   collectCoverageFrom: ['src/core/**/*.ts', '!src/core/**/__tests__/**', '!src/core/types.ts'],
   coverageReporters: ['text', 'text-summary'],

@@ -1,3 +1,4 @@
+import { localIsoDate, todayIso } from '../dates';
 import {
   addDays,
   ageOnDate,
@@ -93,5 +94,13 @@ describe('units', () => {
     expect(() => assertPositive(1, 'x')).not.toThrow();
     expect(() => assertNonNegative(-1, 'quantidade')).toThrow('quantidade deve ser um número ≥ 0');
     expect(() => assertNonNegative(0, 'quantidade')).not.toThrow();
+  });
+});
+
+describe('datas locais', () => {
+  it('data do aparelho em AAAA-MM-DD', () => {
+    expect(localIsoDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+    expect(todayIso(new Date(2026, 11, 2, 8, 0))).toBe('2026-12-02');
+    expect(todayIso()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

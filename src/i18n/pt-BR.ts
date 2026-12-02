@@ -119,6 +119,27 @@ export const ptBR = {
   common: {
     close: 'Fechar',
   },
+  database: {
+    preparing: 'Preparando a tabela de alimentos…',
+    error: 'Não foi possível abrir os dados do aparelho.',
+    retry: 'Tentar de novo',
+  },
+  dev: {
+    title: 'Desenvolvimento',
+    hint: 'Visível só no modo de desenvolvimento.',
+    counts: (foods: number, weights: number, logs: number) =>
+      `${foods} alimentos · ${weights} pesagens · ${logs} itens no diário`,
+    generate: 'Gerar 60 dias de exemplo',
+    clear: 'Apagar dados de exemplo',
+    generated: (weights: number, logs: number) =>
+      `Gerados ${weights} pesagens e ${logs} itens no diário.`,
+    cleared: 'Dados de exemplo apagados.',
+    searchLabel: 'Testar a busca de alimentos',
+    searchPlaceholder: 'ex.: arroz cozido',
+    noResults: 'Nenhum alimento encontrado.',
+    searchResult: (name: string, kcal: number | undefined, source: string) =>
+      `${name} — ${kcal ?? '?'} kcal/100 g (${source.toUpperCase()})`,
+  },
   bmiClasses,
   activityLevels,
   nutrients,

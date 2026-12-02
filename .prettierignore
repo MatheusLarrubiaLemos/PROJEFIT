@@ -7,3 +7,4 @@ src/data/*.json
 data/raw/
 PLANO.md
 AGENTS.md
+drizzle/

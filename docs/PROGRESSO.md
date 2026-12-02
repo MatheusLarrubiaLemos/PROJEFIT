@@ -45,3 +45,27 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
 - Revisão independente (`/code-review`): 10 achados, 9 corrigidos (alerta de perda rápida pelo peso real, bases velhas nas variações de 7/30 dias, cobertura com energia desconhecida, peso-meta atingido, `roundTo` com números minúsculos, piso de proteína em divisões extremas, mínimo do peso-meta, faixa 24,9–25, textos no `i18n`) e 1 virou pergunta ao usuário (água aos 18 anos, D-015).
 - Perguntas ao usuário: D-014 (AMDR oficial de 4–18 anos nos avisos do personalizado para quem tem 18 anos?) e D-015 (meta de água 2.600/1.800 mL aos 18 anos?).
 - Calibração adaptativa do gasto (§5.7) fica para a Fase 9, como no plano.
+
+## Fase 2 — Dados locais ✅ (02/12/2026)
+
+**Feito**
+
+- **Banco local** (expo-sqlite + Drizzle): schema da §4 (`profile`, `weight_entries`, `foods`, `log_entries`, `scans`, `water_entries`, `settings`), migration gerada pelo drizzle-kit e embutida no app, repositórios por domínio, inicialização única (abrir → migrar → carregar a TACO) com tela de "Preparando…".
+- **TACO oficial embutida**: `npm run taco:build` baixa a planilha do NEPA/UNICAMP e gera `src/data/taco.json` (597 alimentos, 15 grupos); carga no primeiro uso, numa transação, preservando favoritos/recentes quando os dados mudam.
+- **Conferência com o PDF oficial**: os **597 alimentos** (não só 20), 20.680 valores iguais ao PDF, sem divergências após 3 correções documentadas — `scripts/verify-taco.ts` e docs/FONTES.md (com a tabela dos 20 sorteados).
+- **Busca local (§6.6)** em `src/core/search.ts` (pura): normalização, pontuação 0,7/0,3, bônus/penalidade de preparo, desempate por favoritos e recentes; busca enquanto digita.
+- **Refeição pelo horário** (§7.7) em `src/core/meals.ts`.
+- **Menu de desenvolvimento** (só em `__DEV__`, no Perfil): gerar/apagar 60 dias de exemplo e testar a busca.
+- Testes: 168 no total (repositórios, carga da TACO com rollback, parser da TACO, dados de exemplo, busca na TACO real, provider do banco com "Tentar de novo", navegação com o banco); `src/core` com **100%** de cobertura.
+- Revisão independente (`/code-review`): 10 achados, todos corrigidos (substituição completa em `upsertFood`/`saveProfile`, dados de exemplo numa transação só e com horário local, validação do download da TACO, correção de digitação restrita, remoção de itens que saem da TACO, texto do menu no i18n, plurais do português na busca, edição de pesagem sem mudanças, "Tentar de novo" e fechamento da conexão quando o banco falha ao abrir).
+
+**Como testar**
+
+- `npm run check`.
+- `npx expo start` (ou `--web`) → aba **Perfil** → "Desenvolvimento": a contagem mostra 597 alimentos; digite "arroz cozido" na busca; toque em "Gerar 60 dias de exemplo"; feche e abra o app (ou recarregue a página) — os dados continuam lá.
+- Conferido na web com Playwright: TACO carregada, busca ("Arroz, integral/tipo 1/tipo 2, cozido"), 42 pesagens e 693 itens gerados e **mantidos após recarregar a página**, sem erros no console.
+
+**Pendências / observações**
+
+- Para reconferir a TACO: baixar o PDF para `data/raw/` e rodar `npx tsx scripts/verify-taco.ts` (precisa do `pdftotext`).
+- `data/raw/` fica fora do git (arquivos baixados); o `src/data/taco.json` gerado vai no git.

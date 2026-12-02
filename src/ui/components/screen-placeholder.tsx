@@ -1,4 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
@@ -10,10 +11,12 @@ interface ScreenPlaceholderProps {
   title: string;
   description: string;
   icon: IconName;
+  /** Conteúdo extra abaixo do card (ex.: menu de desenvolvimento). */
+  children?: ReactNode;
 }
 
 /** Tela provisória das abas (Fase 0): título, ícone e o que a tela vai mostrar. */
-export function ScreenPlaceholder({ title, description, icon }: ScreenPlaceholderProps) {
+export function ScreenPlaceholder({ title, description, icon, children }: ScreenPlaceholderProps) {
   const colors = useTheme();
 
   return (
@@ -33,6 +36,7 @@ export function ScreenPlaceholder({ title, description, icon }: ScreenPlaceholde
         </Text>
         <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text>
       </View>
+      {children}
       <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>{t.disclaimer}</Text>
     </ScrollView>
   );
