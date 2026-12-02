@@ -56,13 +56,17 @@ describe('navegação principal (PLANO §8.1)', () => {
     expect(screen).toHavePathname('/scanner');
   });
 
-  it.each([
-    ['/progresso', t.placeholders.progress],
-    ['/nutrientes', t.placeholders.nutrients],
-  ])('abre a aba %s', async (url, description) => {
-    await renderRouter('./src/app', { initialUrl: url });
-    expect(screen).toHavePathname(url);
-    expect(screen.getAllByText(description).length).toBeGreaterThan(0);
+  it('abre a aba /progresso (peso, gráficos e histórico)', async () => {
+    await renderRouter('./src/app', { initialUrl: '/progresso' });
+    expect(screen).toHavePathname('/progresso');
+    expect(screen.getByTestId('progress-screen')).toBeTruthy();
+    expect(screen.getByTestId('weight-card')).toBeTruthy();
+  });
+
+  it('abre a aba /nutrientes', async () => {
+    await renderRouter('./src/app', { initialUrl: '/nutrientes' });
+    expect(screen).toHavePathname('/nutrientes');
+    expect(screen.getAllByText(t.placeholders.nutrients).length).toBeGreaterThan(0);
   });
 
   it('abre o Perfil com os dados, o IMC e as metas', async () => {

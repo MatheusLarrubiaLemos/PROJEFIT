@@ -8,6 +8,7 @@ import {
   formatLongDate,
   formatNumber,
   formatPct,
+  formatShortDate,
   isoToBrDate,
   maskBrDate,
   parseDecimal,
@@ -70,5 +71,7 @@ describe('formatação pt-BR', () => {
     expect(formatDayLabel('2026-11-29', '2026-12-02')).toBe('dom. 29 de nov.');
     expect(formatDayLabel('2025-12-25', '2026-12-02')).toBe('qui. 25 de dez. de 2025');
     expect(formatLongDate('2026-12-01')).toBe('terça-feira, 1 de dezembro de 2026');
+    expect(formatShortDate('2026-11-01')).toBe('1 nov');
+    expect(formatShortDate('2026-12-15')).toBe('15 dez');
   });
 });

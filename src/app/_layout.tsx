@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DatabaseProvider } from '@/db/database-provider';
 import { useProfile } from '@/features/profile/use-profile';
+import { NotificationSetup } from '@/features/reminders/notification-setup';
 import { t } from '@/i18n';
 import { useColorScheme } from '@/ui/hooks/use-color-scheme';
 import { palettes } from '@/ui/theme';
@@ -48,26 +49,34 @@ const styles = StyleSheet.create({ root: { flex: 1 } });
 function RootStack() {
   const hasProfile = useProfile() !== undefined;
   return (
-    <Stack>
-      <Stack.Protected guard={hasProfile}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="scanner/index"
-          options={{ presentation: 'fullScreenModal', title: t.tabs.scanner }}
-        />
-        <Stack.Screen name="perfil/editar" options={{ title: t.profile.editTitle }} />
-        <Stack.Screen
-          name="diario/adicionar"
-          options={{ presentation: 'modal', title: t.diary.addTitle }}
-        />
-        <Stack.Screen name="diario/buscar" options={{ title: t.diary.searchTitle }} />
-        <Stack.Screen name="diario/alimento/[id]" options={{ title: t.diary.detailTitle }} />
-        <Stack.Screen name="diario/item/[id]" options={{ title: t.diary.editTitle }} />
-        <Stack.Screen name="diario/rapido" options={{ title: t.diary.quickTitle }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!hasProfile}>
-        <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      {hasProfile ? <NotificationSetup /> : null}
+      <Stack>
+        <Stack.Protected guard={hasProfile}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="scanner/index"
+            options={{ presentation: 'fullScreenModal', title: t.tabs.scanner }}
+          />
+          <Stack.Screen name="perfil/editar" options={{ title: t.profile.editTitle }} />
+          <Stack.Screen
+            name="diario/adicionar"
+            options={{ presentation: 'modal', title: t.diary.addTitle }}
+          />
+          <Stack.Screen name="diario/buscar" options={{ title: t.diary.searchTitle }} />
+          <Stack.Screen name="diario/alimento/[id]" options={{ title: t.diary.detailTitle }} />
+          <Stack.Screen name="diario/item/[id]" options={{ title: t.diary.editTitle }} />
+          <Stack.Screen name="diario/rapido" options={{ title: t.diary.quickTitle }} />
+          <Stack.Screen
+            name="progresso/registrar"
+            options={{ presentation: 'modal', title: t.progress.newTitle }}
+          />
+          <Stack.Screen name="progresso/pesagem/[id]" options={{ title: t.progress.editTitle }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!hasProfile}>
+          <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }

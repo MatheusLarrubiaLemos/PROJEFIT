@@ -8,6 +8,7 @@ import {
 import { ProfileDataCard } from '@/features/profile/profile-data-card';
 import { TargetsSummary } from '@/features/profile/targets-summary';
 import { useProfileOverview } from '@/features/profile/use-profile';
+import { RemindersCard } from '@/features/reminders/reminders-card';
 import { t } from '@/i18n';
 import { Banner } from '@/ui/components/banner';
 import { Screen } from '@/ui/components/screen';
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
       <EnergyMethodPicker profile={profile} />
       <MacroPresetPicker profile={profile} />
       <MealsPreferences profile={profile} />
+      <RemindersCard />
       {__DEV__ ? <DevPanel /> : null}
       <Banner message={t.disclaimer} />
     </Screen>

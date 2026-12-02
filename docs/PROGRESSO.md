@@ -201,3 +201,66 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
 
 - Nomes e horários das refeições, "Meus alimentos"/"Criar alimento", "copiar refeição" e "Marcar dia como completo" ficam para a Fase 9 (D-068). "Descrever (IA)", foto e código de barras ficam para as Fases 6–7.
 - A meta de calorias de dias passados usa as metas atuais. O plano não pede histórico de metas.
+- O primeiro CI da fase (`7fa875a`) falhou: dois testes de fluxo pela interface passaram de 5 s no runner do GitHub. Corrigido em `fad7ab2`, com limite de 30 s para todos os testes em `jest.config.js`. CI verde.
+
+## Fase 5 — Peso e Progresso ✅ (02/12/2026)
+
+**Feito**
+
+- **Progresso (§8.6):**
+  - **Gráfico de peso** com períodos 1M · 3M · 6M · 1A · Tudo: pontos das pesagens, linha da tendência, meta tracejada e faixa saudável sombreada. Tocar ou arrastar mostra o dia ("Hoje: 88,0 kg (tendência 89,7 kg)").
+  - **Cards:** atual, tendência, perdido, ritmo/semana, variação em 7 e 30 dias, previsão da meta e caminho até a meta.
+  - **Card de IMC** com a escala da OMS e **alerta de perda rápida** (§10).
+  - **Calorias por dia × meta** (7/30 dias) com aderência ("6 de 7 dias registrados").
+  - **Pizza da média semanal** de macros e **histórico de pesagens** editável, 10 por vez.
+- **Pesagem:** registrar, editar e excluir (com "Desfazer"); data pelo calendário (até hoje), cintura e observação opcionais.
+- **Lembrete semanal de pesagem** (notificação local, `expo-notifications`) no Perfil:
+  - dia da semana e horário escolhidos;
+  - permissão pedida ao ligar, com canal no Android;
+  - tocar na notificação abre "Registrar peso", também com o app fechado;
+  - o lembrete salvo é reagendado ao abrir o app;
+  - na web aparece desativado, com explicação.
+- **Core:** `progress.ts` (calorias por dia, aderência, média dos dias registrados, média semanal de macros, recorte do período). A tendência é calculada sobre todo o histórico e só depois recortada.
+- **Gráficos** em SVG próprio (linha e barras), com seleção por toque e fonte do sistema nos eixos (D-072, D-073).
+- **Testes:** 301 (40 suítes), `src/core` com **100%**.
+  - **Pronto da fase, pela interface:**
+    - Pesagens de 90, 89 e 88 kg em dias seguidos mostram **tendência 89,7 kg**, igual à conta à mão da §5.6: 90 → 89,9 → 89,71.
+    - Com 60 dias de exemplo, a tendência e a **previsão** na tela são iguais às do motor (`weightStats`/`goalForecast`).
+  - Também cobertos: registrar/editar/excluir, períodos, histórico, aderência 7/30 e o lembrete (agendamento semanal, sem permissão, ligar/desligar rápido, toque com o app fechado).
+- **Conferido na web com 60 dias de exemplo** (claro e escuro), sem erros no console:
+  - trocar o período leva ~80–100 ms, contando dois quadros de tela;
+  - arrastar sobre o gráfico leva ~19 ms por movimento;
+  - gráfico com uma só pesagem também conferido.
+- **Revisão independente** (`/code-review`): 10 achados, todos corrigidos.
+  - A seleção das barras se perdia ao trocar 7/30.
+  - O toque na notificação com o app fechado se perdia.
+  - Mudanças rápidas no lembrete deixavam um agendamento velho para trás.
+  - Períodos curtos geravam datas repetidas ou futuras no eixo.
+  - Erros do lembrete eram mostrados como "sem permissão".
+  - O lembrete não era reagendado ao abrir o app.
+  - "Mostrar mais" trazia 20 itens em vez de 10.
+  - A média de kcal era calculada na tela, fora do core.
+  - Havia um texto fora do i18n.
+  - Data inválida aparecia como "futura".
+
+**Como testar**
+
+- `npm run check`.
+- Rodar o app:
+
+  ```bash
+  npx expo start
+  ```
+
+  No Perfil → "Desenvolvimento" → "Gerar 60 dias de exemplo"; depois a aba **Progresso**.
+  - Troque os períodos e arraste o dedo sobre o gráfico.
+  - Toque em "Registrar peso".
+  - Toque numa pesagem do histórico para editar ou excluir (e "Desfazer").
+  - Troque 7/30 dias nas calorias.
+
+- **Lembrete (só no celular):** Perfil → "Lembretes" → ligar, escolher o dia e o horário. Para testar sem esperar a semana, escolha o dia de hoje e um horário próximo.
+
+**Pendências / observações**
+
+- O lembrete foi testado com o módulo simulado e na web (desativado). Falta conferir a notificação num Android de verdade (Expo Go).
+- Lembretes de refeições ficam para a Fase 9 (§8.8).

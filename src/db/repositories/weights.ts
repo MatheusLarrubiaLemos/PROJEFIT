@@ -46,6 +46,11 @@ export function updateWeight(
   return db.update(weightEntries).set(changes).where(eq(weightEntries.id, id)).returning().get();
 }
 
+/** Volta uma pesagem excluída igual (mesmo id e horário): "Desfazer". Idempotente. */
+export function restoreWeight(db: AppDb, entry: WeightEntry): void {
+  db.insert(weightEntries).values(entry).onConflictDoNothing().run();
+}
+
 export function deleteWeight(db: AppDb, id: string): void {
   db.delete(weightEntries).where(eq(weightEntries.id, id)).run();
 }

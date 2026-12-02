@@ -129,3 +129,25 @@ Registro das decisões tomadas durante a execução do PLANO.md (regra §1.6). M
 - **D-069 — "Lanches" desligado.** A seção some do dia, a menos que ele já tenha lanches registrados (dado nunca fica escondido). O interruptor fica no Perfil, em "Refeições" (§8.8). Nomes e horários das refeições ficam para as configurações da Fase 9.
 - **D-070 — Consultas com parâmetro.** `useDbQuery(query, key)` refaz a consulta quando a chave muda (ex.: a data do diário), além de quando o banco muda.
 - **D-071 — Testes de interface.** No Jest, o `ReanimatedSwipeable` vira só o seu conteúdo (não há gesto). Os testes excluem pelas ações de acessibilidade, que chamam as mesmas funções. Os fluxos inteiros têm limite de 30 s e a busca espera até 5 s: com o servidor do Expo rodando ao lado, o padrão de 5 s falhou uma vez.
+
+## Fase 5 — Peso e Progresso (02/12/2026)
+
+- **D-072 — Gráficos de linha e barras com SVG próprio** (reavaliação prevista em D-043). O SVG próprio continua, sem react-native-gifted-charts. Motivo: controle da faixa saudável sombreada, da meta tracejada, da seleção por toque e do mesmo desenho no nativo e na web, sem dependência nova. Desempenho medido na web com 60 dias de exemplo: trocar o período leva ~90 ms (com dois quadros de tela) e arrastar sobre o gráfico, ~19 ms por movimento.
+- **D-073 — Gráfico de peso.**
+  - A tendência é calculada sobre todo o histórico e só depois recortada no período: o começo do período herda a tendência certa.
+  - O eixo inclui a meta, para a linha dela sempre aparecer. A faixa saudável é sombreada só na parte visível.
+  - Acima de 150 pesagens no período, só a linha de tendência é desenhada.
+  - Tocar ou arrastar escolhe o dia mais próximo. A escolha guarda a data, então uma pesagem nova não faz a leitura pular.
+  - A versão em tabela é o histórico, logo abaixo. Os textos dos eixos usam a fonte do sistema, inclusive na web.
+- **D-074 — Estatísticas na data de hoje.** `weightStats(asOf: hoje)`: o ritmo usa os 28 dias até hoje e a previsão parte de hoje. Com várias pesagens no mesmo dia, "Atual" é a média do dia (§5.6).
+- **D-075 — Calorias por dia.** Dia sem registro não tem barra, só uma marca curta no zero. A aderência conta os dias com pelo menos um item. Na descrição acessível, a média de kcal considera só os dias registrados.
+- **D-076 — Pizza da semana.** Média por **dia registrado** nos últimos 7 dias: dias sem nada não puxam a média para baixo. Nessa média, macro desconhecido conta como 0.
+- **D-077 — Pesagem.** Data até hoje (sem futuro); peso de 30 a 300 kg, a mesma faixa do onboarding; cintura opcional de 40 a 250 cm; observação de até 200 caracteres. Excluir oferece "Desfazer".
+- **D-078 — Lembrete semanal de pesagem.**
+  - É notificação **local** (`expo-notifications`). A documentação do SDK 58 confirma que notificações locais funcionam no Expo Go; push não.
+  - Padrão: desligado, segunda às 8h. Horários oferecidos: 7h, 8h, 9h e 20h.
+  - A permissão é pedida ao ligar. No Android 13+, o canal é criado antes, porque sem ele o pedido não aparece. Permissão negada desliga o lembrete e explica o motivo.
+  - Tocar na notificação abre "Registrar peso".
+  - Na web não há lembretes: o módulo é carregado sob demanda, só no celular.
+  - Falta testar no Android de verdade (o Jest usa um mock).
+- **D-079 — Alerta de perda rápida** (§10). Aparece no topo do Progresso quando `rapidLossAlert` (core) dispara, com o limite (1,5%/semana) vindo do core.

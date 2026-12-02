@@ -116,3 +116,9 @@ export function formatLongDate(iso: IsoDate): string {
   const { y, m, d, weekday } = parts(iso);
   return `${names[weekday]}, ${d} de ${MONTHS[m - 1]} de ${y}`;
 }
+
+/** Data curta para eixos de gráfico: "1 nov", "15 dez". */
+export function formatShortDate(iso: IsoDate): string {
+  const { m, d } = parts(iso);
+  return `${d} ${MONTHS[m - 1]?.slice(0, 3) ?? ''}`;
+}

@@ -10,6 +10,8 @@
  * - Cores de dados (macros, IMC, refeições, alimentos) e de status no fim do arquivo, validadas
  *   com o validador da skill de dataviz (docs/DECISOES.md D-041 e D-058).
  */
+import { Platform } from 'react-native';
+
 import type { Meal } from '@/core/meals';
 
 export const spacing = {
@@ -169,3 +171,12 @@ export const othersColor: Record<ColorScheme, string> = { light: '#9a9a9a', dark
  * nunca a cor sozinha. "Atenção" usa o laranja (sem vermelho gritante, §10).
  */
 export const statusColors = { good: '#0aac23', attention: '#f18a59' } as const;
+
+/**
+ * Fonte dos textos dentro de SVG (eixos dos gráficos). Na web o SVG usaria a fonte padrão do
+ * navegador (serifada); a mesma pilha de fontes do sistema que o React Native Web usa nos textos.
+ */
+export const chartFontFamily = Platform.select({
+  web: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  default: undefined,
+});
