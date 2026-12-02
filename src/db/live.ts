@@ -37,12 +37,13 @@ export function useDbVersion(): number {
 }
 
 /**
- * Consulta síncrona que é refeita quando o banco muda. A versão é passada à consulta para ser
- * uma dependência de verdade (o React Compiler descarta dependências artificiais).
+ * Consulta síncrona que é refeita quando o banco muda e quando `key` muda (os parâmetros da
+ * consulta, ex.: a data do diário). A versão é passada à consulta para ser uma dependência de
+ * verdade (o React Compiler descarta dependências artificiais).
  */
-export function useDbQuery<T>(query: (db: AppDb, version: number) => T): T {
+export function useDbQuery<T>(query: (db: AppDb, version: number) => T, key = ''): T {
   const db = useDb();
   const current = useDbVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => query(db, current), [db, current]);
+  return useMemo(() => query(db, current), [db, current, key]);
 }

@@ -7,8 +7,10 @@
  *   claro  — text #111816 / bg #F4F7F5; textSecondary #5B6B66 → 5,2:1; primary #13795B → 5,0:1 no bg,
  *            branco sobre primary → 5,4:1;
  *   escuro — textSecondary #A3B3AE / bg #0B1210 → 8,7:1; primary #5EE0A6 → 11,5:1.
- * - As cores dos macronutrientes e da escala de IMC são definidas junto com os gráficos (Fases 3–4).
+ * - Cores de dados (macros, IMC, refeições, alimentos) e de status no fim do arquivo, validadas
+ *   com o validador da skill de dataviz (docs/DECISOES.md D-041 e D-058).
  */
+import type { Meal } from '@/core/meals';
 
 export const spacing = {
   half: 4,
@@ -51,6 +53,8 @@ export interface Palette {
   primary: string;
   onPrimary: string;
   danger: string;
+  /** Texto sobre `danger` (branco no claro, quase preto no escuro: contraste ≥ 4,5:1). */
+  onDanger: string;
   warning: string;
 }
 
@@ -65,6 +69,7 @@ export const palettes: Record<ColorScheme, Palette> = {
     primary: '#13795B',
     onPrimary: '#FFFFFF',
     danger: '#B42318',
+    onDanger: '#FFFFFF',
     warning: '#B54708',
   },
   dark: {
@@ -77,6 +82,7 @@ export const palettes: Record<ColorScheme, Palette> = {
     primary: '#5EE0A6',
     onPrimary: '#0B1210',
     danger: '#F97066',
+    onDanger: '#0B1210',
     warning: '#FDB022',
   },
 };
@@ -136,3 +142,30 @@ export const bmiScaleColors: Record<ColorScheme, Record<BmiColorKey, string>> = 
     obesity_3: '#b83232',
   },
 };
+
+/**
+ * Pizza de refeições (§9 MealPie): um só matiz (violeta) em degraus, na ordem das refeições do app,
+ * do menos ao mais contrastado com a superfície. Validado como escala ordinal nos dois modos
+ * (D-058). Sempre com legenda (nome, kcal e %).
+ */
+export const mealColors: Record<ColorScheme, Record<Meal, string>> = {
+  light: { breakfast: '#b1a3f1', lunch: '#8f7aea', dinner: '#6a4ce2', snack: '#4a2fb5' },
+  dark: { breakfast: '#6b52e3', lunch: '#8a74eb', dinner: '#ab9cf2', snack: '#cfc6f8' },
+};
+
+/**
+ * Pizza de alimentos (§9 FoodPie): magenta em degraus pela posição em kcal — o 1º (mais kcal) é o
+ * mais contrastado com a superfície. "Outros" em cinza neutro. Validado como escala ordinal (D-058).
+ */
+export const foodRankColors: Record<ColorScheme, readonly string[]> = {
+  light: ['#862552', '#b1356b', '#d24f86', '#e5719d', '#ef93b7'],
+  dark: ['#f9c6da', '#f3a3c3', '#eb7eaa', '#e05b91', '#cc3f77'],
+};
+
+export const othersColor: Record<ColorScheme, string> = { light: '#9a9a9a', dark: '#707070' };
+
+/**
+ * Status (fixos nos dois modos, paleta da skill de dataviz): sempre com ícone e texto juntos,
+ * nunca a cor sozinha. "Atenção" usa o laranja (sem vermelho gritante, §10).
+ */
+export const statusColors = { good: '#0aac23', attention: '#f18a59' } as const;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { MACRO_PRESETS, validateMacroSplit } from '@/core/targets';
 import type { EnergyMethod, MacroPreset, MacroSplit } from '@/core/types';
@@ -149,4 +149,40 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.one },
   flex: { flex: 1 },
   error: { fontSize: fontSize.small },
+});
+
+/** Refeições (§8.8): liga ou desliga a seção "Lanches". */
+export function MealsPreferences({ profile }: { profile: ProfileRow }) {
+  const db = useDb();
+  const colors = useTheme();
+  const enabled = profile.mealsConfig.snacksEnabled;
+  return (
+    <Card title={t.profile.mealsTitle} testID="meals-preferences">
+      <View style={mealStyles.row}>
+        <Text style={[mealStyles.label, { color: colors.text }]}>{t.profile.snacksToggle}</Text>
+        <Switch
+          value={enabled}
+          onValueChange={(value) => {
+            mutate(db, (d) =>
+              updateProfile(d, { mealsConfig: { ...profile.mealsConfig, snacksEnabled: value } }),
+            );
+          }}
+          accessibilityLabel={t.profile.snacksToggle}
+          testID="snacks-switch"
+        />
+      </View>
+      <Text style={[mealStyles.hint, { color: colors.textSecondary }]}>{t.profile.snacksHint}</Text>
+    </Card>
+  );
+}
+
+const mealStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.two,
+  },
+  label: { flex: 1, fontSize: fontSize.body },
+  hint: { fontSize: fontSize.small, lineHeight: 20 },
 });

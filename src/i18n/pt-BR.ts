@@ -6,6 +6,7 @@
  */
 import type { AnvisaNutrient } from '@/core/anvisa';
 import type { BmiClass } from '@/core/bmi';
+import type { Meal } from '@/core/meals';
 import type { NutrientCode } from '@/core/nutrients';
 import type { MacroWarning } from '@/core/targets';
 import type { ActivityLevel, MacroPreset } from '@/core/types';
@@ -335,6 +336,162 @@ export const ptBR = {
       finish: 'Concluir e começar',
     },
   },
+  diary: {
+    meals: {
+      breakfast: 'Café da manhã',
+      lunch: 'Almoço',
+      dinner: 'Jantar',
+      snack: 'Lanches',
+    } satisfies Record<Meal, string>,
+    addToMeal: {
+      breakfast: 'Adicionar ao café da manhã',
+      lunch: 'Adicionar ao almoço',
+      dinner: 'Adicionar ao jantar',
+      snack: 'Adicionar aos lanches',
+    } satisfies Record<Meal, string>,
+    previousDay: 'Dia anterior',
+    nextDay: 'Próximo dia',
+    openCalendar: 'Escolher o dia no calendário',
+    calendarTitle: 'Escolher o dia',
+    monthYear: (month: string, year: number) => `${month} de ${year}`,
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    weekdaysShort: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'],
+    goToday: 'Ir para hoje',
+    dayA11y: (date: string) => `Diário de ${date}`,
+    // calorias (§9 CalorieRing)
+    caloriesTitle: 'Calorias',
+    consumedLabel: 'consumidas',
+    goalLine: (kcal: string) => `Meta: ${kcal}`,
+    remaining: (kcal: string) => `Restam ${kcal}`,
+    over: (kcal: string) => `${kcal} acima da meta`,
+    noGoal: 'Registre seu peso no Perfil para ver a meta do dia.',
+    ringA11y: (consumed: string, goal: string, status: string) =>
+      `${consumed} consumidas de ${goal}. ${status}.`,
+    // pizza (§9)
+    pieTitle: 'Pizza do dia',
+    pieTabs: { macros: 'Macros', meals: 'Refeições', foods: 'Alimentos' },
+    pieEmpty: 'Registre uma refeição para ver a pizza.',
+    macroLegend: (consumed: string, goal: string, pct: string) => `${consumed}/${goal} g (${pct})`,
+    macroLegendNoGoal: (consumed: string, pct: string) => `${consumed} g (${pct})`,
+    kcalShare: (kcal: string, pct: string) => `${kcal} (${pct})`,
+    pctSpoken: (label: string, pct: string) => `${label} ${pct} por cento`,
+    others: 'Outros',
+    othersDetail: (n: number) => plural(n, 'alimento', 'alimentos'),
+    macrosA11y: (parts: string) => `Pizza de macronutrientes do dia: ${parts}.`,
+    mealsA11y: (parts: string) => `Calorias por refeição: ${parts}.`,
+    foodsA11y: (parts: string) => `Alimentos com mais calorias: ${parts}.`,
+    macroEnergyNote: (protein: string, carbs: string, fat: string, alcohol: string) =>
+      `A pizza usa a energia dos macros (proteína ${protein} kcal/g, carboidrato ${carbs}, gordura ${fat}, álcool ${alcohol}); pode diferir um pouco da soma das calorias.`,
+    // refeições (§8.3)
+    add: 'Adicionar',
+    mealEmpty: 'Nada registrado.',
+    mealSubtotal: (kcal: string) => kcal,
+    macrosMini: (p: string, c: string, f: string) => `P ${p} · C ${c} · G ${f}`,
+    quickPortion: 'adição rápida',
+    itemA11y: (name: string, portion: string, kcal: string) => `${name}, ${portion}, ${kcal}`,
+    itemHint: 'Toque para editar. Deslize para a esquerda para editar ou excluir.',
+    edit: 'Editar',
+    delete: 'Excluir',
+    deleted: (name: string) => `Excluído: ${name}.`,
+    undo: 'Desfazer',
+    added: (meal: string) => `Adicionado: ${meal}.`,
+    // "+ Adicionar" (§8.3)
+    addTitle: 'Adicionar',
+    options: {
+      search: 'Buscar',
+      quick: 'Rápido (kcal/macros)',
+      copyYesterday: 'Copiar de ontem',
+      photo: 'Foto (IA)',
+      barcode: 'Código de barras',
+    },
+    optionHints: {
+      search: 'Procure na tabela TACO e nos alimentos que você já usou.',
+      quick: 'Só as calorias (e os macros, se souber).',
+      copyYesterday: 'Repete tudo o que foi registrado no dia anterior.',
+      photo: 'Fotografe o prato e a IA estima os alimentos.',
+      barcode: 'Leia o código de barras de um produto.',
+    },
+    copied: (n: number) => `${plural(n, 'item copiado', 'itens copiados')} do dia anterior.`,
+    nothingToCopy: 'O dia anterior não tem nada registrado.',
+    // busca (§8.5)
+    searchTitle: 'Buscar alimento',
+    searchLabel: 'Buscar alimento',
+    searchPlaceholder: 'ex.: arroz cozido',
+    searchTabs: { all: 'Todos', recent: 'Recentes', favorites: 'Favoritos' },
+    typeToSearch: 'Digite pelo menos 2 letras.',
+    noResults: 'Nenhum alimento encontrado.',
+    emptyRecent: 'Os alimentos que você registrar aparecem aqui.',
+    emptyFavorites: 'Toque na estrela de um alimento para guardá-lo aqui.',
+    per100: (kcal: string, basis: string) => `${kcal} kcal/100 ${basis}`,
+    unknownKcal: 'kcal desconhecidas',
+    sources: {
+      taco: 'TACO',
+      off: 'Open Food Facts',
+      usda: 'USDA',
+      custom: 'Meu alimento',
+      label: 'Rótulo',
+      ai: 'IA',
+    },
+    // detalhe (§8.5)
+    detailTitle: 'Alimento',
+    portionTitle: 'Porção',
+    amountLabel: (unit: string) => `Quantidade (${unit})`,
+    portionChip: (label: string) => label,
+    gramsChip: (amount: string, unit: string) => `${amount} ${unit}`,
+    mealLabel: 'Refeição',
+    nutritionTitle: (portion: string) => `Na porção (${portion})`,
+    pctOfGoal: (pct: string) => `${pct} da meta`,
+    pctOfLimit: (pct: string) => `${pct} do limite`,
+    unknown: 'sem dado',
+    favorite: 'Adicionar aos favoritos',
+    unfavorite: 'Tirar dos favoritos',
+    novaUltra: 'Ultraprocessado (NOVA 4)',
+    // editar item
+    editTitle: 'Editar item',
+    save: 'Salvar',
+    deleteItem: 'Excluir item',
+    // adição rápida
+    quickTitle: 'Adição rápida',
+    quickName: 'Nome (opcional)',
+    quickNameDefault: 'Adição rápida',
+    quickKcal: 'Calorias',
+    quickMacrosHint:
+      'Macros são opcionais. O que ficar em branco conta como "sem dado", não como zero.',
+    quickProtein: 'Proteína',
+    quickCarbs: 'Carboidrato',
+    quickFat: 'Gordura',
+    errors: {
+      amount: 'Informe uma quantidade entre 1 e 5.000.',
+      kcal: 'Informe as calorias (de 0 a 10.000).',
+      macro: 'Informe um número de 0 a 1.000 (ou deixe em branco).',
+    },
+    // água (§8.3)
+    waterTitle: 'Água',
+    waterOf: (ml: string, goal: string) => `${ml} de ${goal}`,
+    add250: '+250 mL',
+    add500: '+500 mL',
+    undoWater: 'Desfazer',
+    waterA11y: (ml: string, goal: string) => `Água: ${ml} de ${goal}`,
+    // destaques (§8.3)
+    highlightsTitle: 'Destaques do dia',
+    highlights: {
+      fiber: 'Fibra',
+      sodium: 'Sódio',
+      sugar: 'Açúcar adicionado',
+    },
+    highlightValue: (value: string, goal: string) => `${value} de ${goal}`,
+    statusText: {
+      below: 'abaixo da meta',
+      reached: 'meta atingida',
+      within: 'dentro do limite',
+      above: 'acima do limite',
+    },
+    noData: 'sem dados',
+    partialData: (pct: string) => `dados parciais (${pct})`,
+    sugarNote:
+      'Limite da OMS para açúcares livres; conta o açúcar adicionado informado nos rótulos.',
+  },
   profile: {
     dataTitle: 'Seus dados',
     sexLabel: 'Sexo biológico',
@@ -363,6 +520,9 @@ export const ptBR = {
     customFat: 'Gordura',
     customSum: (sum: string) => `A soma precisa ser 100% (agora: ${sum}%).`,
     applyCustom: 'Usar esta divisão',
+    mealsTitle: 'Refeições',
+    snacksToggle: 'Mostrar a seção "Lanches"',
+    snacksHint: 'Desligado, um lanche registrado vai para a refeição mais próxima do horário.',
   },
 } as const;
 

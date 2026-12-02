@@ -1,5 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DatabaseProvider } from '@/db/database-provider';
 import { useProfile } from '@/features/profile/use-profile';
@@ -29,14 +31,18 @@ export default function RootLayout() {
   };
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <DatabaseProvider>
-        <RootStack />
-      </DatabaseProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <DatabaseProvider>
+          <RootStack />
+        </DatabaseProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });
 
 /** Sem perfil → onboarding (§8.2); com perfil → abas. */
 function RootStack() {
@@ -50,6 +56,14 @@ function RootStack() {
           options={{ presentation: 'fullScreenModal', title: t.tabs.scanner }}
         />
         <Stack.Screen name="perfil/editar" options={{ title: t.profile.editTitle }} />
+        <Stack.Screen
+          name="diario/adicionar"
+          options={{ presentation: 'modal', title: t.diary.addTitle }}
+        />
+        <Stack.Screen name="diario/buscar" options={{ title: t.diary.searchTitle }} />
+        <Stack.Screen name="diario/alimento/[id]" options={{ title: t.diary.detailTitle }} />
+        <Stack.Screen name="diario/item/[id]" options={{ title: t.diary.editTitle }} />
+        <Stack.Screen name="diario/rapido" options={{ title: t.diary.quickTitle }} />
       </Stack.Protected>
       <Stack.Protected guard={!hasProfile}>
         <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />

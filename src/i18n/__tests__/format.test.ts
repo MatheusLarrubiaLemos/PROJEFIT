@@ -3,7 +3,9 @@ import {
   formatGrams,
   formatInputNumber,
   formatKcal,
+  formatDayLabel,
   formatKg,
+  formatLongDate,
   formatNumber,
   formatPct,
   isoToBrDate,
@@ -32,6 +34,13 @@ describe('formatação pt-BR', () => {
     expect(parseDecimal('abc')).toBeNull();
     expect(parseDecimal('1,2,3')).toBeNull();
     expect(parseDecimal('-5')).toBeNull();
+    // milhar no formato pt-BR, como nas mensagens ("de 1 a 5.000")
+    expect(parseDecimal('1.500')).toBe(1500);
+    expect(parseDecimal('5.000')).toBe(5000);
+    expect(parseDecimal('1.500,5')).toBe(1500.5);
+    expect(parseDecimal('12.345.678')).toBe(12345678);
+    expect(parseDecimal('90.50')).toBe(90.5); // 2 casas depois do ponto: decimal
+    expect(parseDecimal('1.50,5')).toBeNull();
   });
 
   it('campo editável: escrita curta que volta ao mesmo número', () => {
@@ -52,5 +61,14 @@ describe('formatação pt-BR', () => {
     expect(maskBrDate('0106')).toBe('01/06');
     expect(maskBrDate('01')).toBe('01');
     expect(maskBrDate('01/06/1996123')).toBe('01/06/1996');
+  });
+
+  it('rótulo do dia do diário e data por extenso', () => {
+    expect(formatDayLabel('2026-12-02', '2026-12-02')).toBe('Hoje');
+    expect(formatDayLabel('2026-12-01', '2026-12-02')).toBe('Ontem');
+    expect(formatDayLabel('2026-12-03', '2026-12-02')).toBe('Amanhã');
+    expect(formatDayLabel('2026-11-29', '2026-12-02')).toBe('dom. 29 de nov.');
+    expect(formatDayLabel('2025-12-25', '2026-12-02')).toBe('qui. 25 de dez. de 2025');
+    expect(formatLongDate('2026-12-01')).toBe('terça-feira, 1 de dezembro de 2026');
   });
 });

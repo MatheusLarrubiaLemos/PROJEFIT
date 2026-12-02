@@ -143,3 +143,61 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
 - Fase 6: o servidor deve aceitar só `claude-sonnet-5-5` e `claude-haiku-5-5` em `SCAN_MODEL`, por causa da retenção (D-049). Reconferir a documentação de privacidade da Anthropic.
 - Perguntas ao usuário continuam abertas: D-014 (AMDR aos 18 anos) e D-015 (água aos 18 anos).
 - Largura-alvo mínima: 360 dp (D-042).
+
+## Fase 4 — Diário (Hoje) com refeições e pizza ✅ (02/12/2026)
+
+**Feito**
+
+- **Hoje (§8.3):**
+  - Seletor de data ◀ Hoje ▶ com calendário. "Hoje" vira à meia-noite.
+  - **Anel de calorias** (consumido × meta, "Restam X" ou "X acima da meta" com ícone de atenção).
+  - **Pizza** com [Macros | Refeições | Alimentos]:
+    - Macros pela energia de cada um, com legenda "Proteína 46/159 g (36%)".
+    - kcal por refeição; refeições vazias somem.
+    - 5 alimentos com mais kcal, ou os 4 maiores + "Outros".
+  - Refeições Café da manhã · Almoço · Jantar · Lanches, com subtotal e itens (nome, porção, kcal, mini P/C/G). "Lanches" pode ser desligado no Perfil.
+  - **Água** (+250 / +500 mL, desfazer).
+  - **Destaques** de fibra, sódio e açúcar adicionado (status pelo limite da OMS, ícone + texto, "dados parciais" quando falta dado).
+- **Adicionar:**
+  - Busca com atraso enquanto digita, abas Todos · Recentes · Favoritos, selo da fonte e kcal/100 g.
+  - Detalhe do alimento: porção (porções da fonte ou g/mL), tabela da porção com % da meta ("do limite" para sódio etc.), lupa da ANVISA/NOVA quando houver, favorito, "Adicionar ao almoço".
+  - **Adição rápida** (kcal + macros opcionais) e **copiar de ontem**.
+  - Foto e código de barras já levam ao scanner (Fases 6–7).
+- **Editar e excluir:** tocar no item edita (quantidade, refeição; kcal/macros na adição rápida). Deslizar mostra Editar/Excluir. Leitores de tela têm as mesmas ações. Excluir mostra "Desfazer".
+- **Core** (puro, 100%):
+  - `diary.ts`: resumo do dia, pizza com "Outros", calorias × meta, adição rápida, reescala, estado diante da meta.
+  - `goals.ts`: meta diária de cada nutriente. Para o sódio vale o limite da OMS (2.000 mg), não a AI de 1.500 mg.
+- **Cores novas** validadas (refeições, alimentos, status) nos dois modos (D-058).
+- **Testes:** 277 (34 suítes), `src/core` com **100%**.
+  - **Pronto da fase, automatizado:**
+    - Pela interface, pão francês 50 g no café, arroz tipo 1 cozido 150 g no almoço e peito de frango grelhado 120 g no jantar.
+    - Resultado: 532,8 kcal, restam 2.017, P 46 · C 71 · G 5 g; pizza 36% / 56% / 8%; refeições 28/36/36%.
+    - Tudo igual ao cálculo manual, escrito no teste.
+  - Também cobertos: o mesmo cálculo no core, editar, excluir/desfazer, copiar de ontem, adição rápida, água, trocar de dia e todas as escritas no banco.
+- **Conferido na web** (390 × 844, claro e escuro): o mesmo fluxo pela tela mostra os mesmos números, sem erros no console (corrigido no caminho: botão dentro de botão no calendário).
+- **Revisão independente** (`/code-review`): 9 achados, todos corrigidos.
+  - Toque duplo em "Desfazer" reinseria o mesmo item.
+  - Toque duplo em Copiar/Adicionar/Salvar gravava em dobro.
+  - A ordem das cópias podia mudar.
+  - "5.000" nas mensagens era lido como 5.
+  - O rótulo de cobertura falava em "calorias" quando não era o caso.
+  - Itens copiados não iam para "Recentes".
+  - O arredondamento da porção era diferente no chip.
+  - Os fatores 4/9/7 estavam fixos no texto.
+  - O mês do calendário era escrito fora do i18n.
+- **Offline:** tudo é local (SQLite + TACO embutida). Nada do diário usa rede.
+
+**Como testar**
+
+- `npm run check`.
+- `npx expo start` (Expo Go no Android) ou `--web`, já com perfil:
+  - Em **Hoje**, toque em "Adicionar" no café da manhã → Buscar → "pão francês" → 50 g → "Adicionar ao café da manhã".
+  - Faça o mesmo com arroz tipo 1 cozido 150 g no almoço e peito de frango grelhado 120 g no jantar.
+  - Confira: 533 consumidas, "Restam 2.017 kcal", pizza 36/56/8%. Troque as abas da pizza.
+  - Deslize um item para a esquerda (Editar/Excluir) e toque em "Desfazer".
+  - Teste água, "Copiar de ontem" (◀ para ontem, registre algo, volte) e a adição rápida.
+
+**Pendências / observações**
+
+- Nomes e horários das refeições, "Meus alimentos"/"Criar alimento", "copiar refeição" e "Marcar dia como completo" ficam para a Fase 9 (D-068). "Descrever (IA)", foto e código de barras ficam para as Fases 6–7.
+- A meta de calorias de dias passados usa as metas atuais. O plano não pede histórico de metas.

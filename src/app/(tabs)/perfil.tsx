@@ -1,6 +1,10 @@
 import { DevPanel } from '@/features/dev/dev-panel';
 import { BmiCard } from '@/features/profile/bmi-card';
-import { EnergyMethodPicker, MacroPresetPicker } from '@/features/profile/preferences';
+import {
+  EnergyMethodPicker,
+  MacroPresetPicker,
+  MealsPreferences,
+} from '@/features/profile/preferences';
 import { ProfileDataCard } from '@/features/profile/profile-data-card';
 import { TargetsSummary } from '@/features/profile/targets-summary';
 import { useProfileOverview } from '@/features/profile/use-profile';
@@ -27,6 +31,7 @@ export default function ProfileScreen() {
       ) : null}
       <EnergyMethodPicker profile={profile} />
       <MacroPresetPicker profile={profile} />
+      <MealsPreferences profile={profile} />
       {__DEV__ ? <DevPanel /> : null}
       <Banner message={t.disclaimer} />
     </Screen>

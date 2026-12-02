@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, desc, eq, isNotNull } from 'drizzle-orm';
 
 import { nowIso } from '../ids';
 import { foods, type FoodRow, type NewFood } from '../schema';
@@ -16,6 +16,22 @@ export function getFoodByBarcode(db: AppDb, barcode: string): FoodRow | undefine
 
 export function listFoods(db: AppDb): FoodRow[] {
   return db.select().from(foods).orderBy(asc(foods.name)).all();
+}
+
+/** Usados recentemente, do mais recente ao mais antigo (aba "Recentes" da busca, §8.5). */
+export function listRecentFoods(db: AppDb, limit = 50): FoodRow[] {
+  return db
+    .select()
+    .from(foods)
+    .where(isNotNull(foods.lastUsedAt))
+    .orderBy(desc(foods.lastUsedAt))
+    .limit(limit)
+    .all();
+}
+
+/** Favoritos em ordem alfabética (aba "Favoritos" da busca, §8.5). */
+export function listFavoriteFoods(db: AppDb): FoodRow[] {
+  return db.select().from(foods).where(eq(foods.isFavorite, true)).orderBy(asc(foods.name)).all();
 }
 
 /**

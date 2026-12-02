@@ -22,4 +22,21 @@ describe('consultas reativas', () => {
     });
     expect(result.current).toBe(1);
   });
+
+  it('refaz a consulta quando a chave (parâmetro) muda, sem escrita no banco', async () => {
+    const db = await createTestDb();
+    addWeight(db, { date: '2026-12-01', weightKg: 90 });
+    addWeight(db, { date: '2026-12-02', weightKg: 89 });
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <DbContext.Provider value={db}>{children}</DbContext.Provider>
+    );
+    const { result, rerender } = await renderHook(
+      ({ date }: { date: string }) =>
+        useDbQuery((d) => listWeights(d).filter((w) => w.date === date).length, date),
+      { wrapper, initialProps: { date: '2026-12-01' } },
+    );
+    expect(result.current).toBe(1);
+    await rerender({ date: '2026-12-03' });
+    expect(result.current).toBe(0);
+  });
 });
