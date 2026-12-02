@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          # SDK 58 exige Node ^22.13.0 || ^24.3.0 (campo engines do pacote expo)
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
