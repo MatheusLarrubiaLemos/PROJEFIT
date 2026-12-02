@@ -7,6 +7,7 @@ import { useDb } from '@/db/db-context';
 import { listFoods } from '@/db/repositories/foods';
 import { listLogBetween } from '@/db/repositories/log';
 import { listWeights } from '@/db/repositories/weights';
+import { mutate } from '@/db/live';
 import { buildFoodIndex, searchFoods } from '@/features/foods/food-search';
 import { t } from '@/i18n';
 import { useTheme } from '@/ui/hooks/use-theme';
@@ -28,13 +29,14 @@ export function DevPanel() {
   const index = useMemo(() => buildFoodIndex(listFoods(db)), [db]);
   const results = query.trim().length >= 2 ? searchFoods(index, query, 5) : [];
 
+  // `mutate` avisa as telas reativas (o Perfil, logo acima, mostra o peso mais recente).
   const generate = () => {
-    const data = seedDevData(db, todayIso());
+    const data = mutate(db, (d) => seedDevData(d, todayIso()));
     setStatus(t.dev.generated(data.weights.length, data.logs.length));
     setCounts(readCounts());
   };
   const clear = () => {
-    clearDevData(db);
+    mutate(db, clearDevData);
     setStatus(t.dev.cleared);
     setCounts(readCounts());
   };

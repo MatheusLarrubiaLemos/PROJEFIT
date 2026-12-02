@@ -1,6 +1,9 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { PropsWithChildren } from 'react';
 
+import { DEFAULT_MEALS_CONFIG } from '@/core/meals';
+import { saveProfile } from '@/db/repositories/profile';
+import { addWeight } from '@/db/repositories/weights';
 import { seedTaco } from '@/db/seed-taco';
 import { createTestDb } from '@/db/testing/test-db';
 import type { AppDb } from '@/db/types';
@@ -19,6 +22,18 @@ jest.mock('@/db/database-provider', () => ({
 beforeAll(async () => {
   mockDb = await createTestDb();
   seedTaco(mockDb);
+  // Com perfil salvo, o app abre nas abas (sem perfil, vai para o onboarding).
+  saveProfile(mockDb, {
+    sex: 'male',
+    birthDate: '1996-01-01',
+    heightCm: 180,
+    activityLevel: 'low_active',
+    goal: 'lose',
+    targetWeightKg: 80,
+    weeklyRateKg: 0.5,
+    mealsConfig: DEFAULT_MEALS_CONFIG,
+  });
+  addWeight(mockDb, { date: '2026-12-01', weightKg: 90 });
 });
 
 // Renderiza as rotas reais de src/app em memória (expo-router/testing-library).
@@ -44,11 +59,30 @@ describe('navegação principal (PLANO §8.1)', () => {
   it.each([
     ['/progresso', t.placeholders.progress],
     ['/nutrientes', t.placeholders.nutrients],
-    ['/perfil', t.placeholders.profile],
   ])('abre a aba %s', async (url, description) => {
     await renderRouter('./src/app', { initialUrl: url });
     expect(screen).toHavePathname(url);
     expect(screen.getAllByText(description).length).toBeGreaterThan(0);
+  });
+
+  it('abre o Perfil com os dados, o IMC e as metas', async () => {
+    await renderRouter('./src/app', { initialUrl: '/perfil' });
+    expect(screen).toHavePathname('/perfil');
+    expect(screen.getByTestId('profile-data')).toBeTruthy();
+    expect(screen.getByTestId('bmi-card')).toBeTruthy();
+    expect(screen.getByTestId('targets-card')).toBeTruthy();
+  });
+
+  it('sem perfil, qualquer link vai para o onboarding', async () => {
+    const withProfile = mockDb;
+    mockDb = await createTestDb();
+    try {
+      await renderRouter('./src/app', { initialUrl: '/progresso' });
+      expect(screen).toHavePathname('/boas-vindas');
+    } finally {
+      // Mesmo se a verificação falhar, os próximos testes voltam ao banco com perfil.
+      mockDb = withProfile;
+    }
   });
 
   it('link direto para /scanner abre o scanner sem aviso de modal', async () => {
@@ -71,10 +105,16 @@ describe('navegação principal (PLANO §8.1)', () => {
     expect(String(results[0]?.props.children)).toMatch(
       /^Arroz, .*cozido — \d+ kcal\/100 g \(TACO\)$/,
     );
+    const realWeight = 'Peso atual: 90,0 kg';
+    expect(screen.getByLabelText(realWeight)).toBeTruthy();
     await fireEvent.press(screen.getByText(t.dev.generate));
-    expect(screen.getByTestId('dev-counts').props.children).not.toContain(' 0 pesagens');
+    expect(screen.getByTestId('dev-counts').props.children).not.toContain(' 1 pesagem ');
+    // o card de dados, na mesma tela, passa a mostrar a pesagem de exemplo de hoje
+    expect(screen.queryByLabelText(realWeight)).toBeNull();
     await fireEvent.press(screen.getByText(t.dev.clear));
-    expect(screen.getByTestId('dev-counts').props.children).toContain('0 pesagens');
+    // só os dados de exemplo saem: a pesagem real continua
+    expect(screen.getByTestId('dev-counts').props.children).toContain('1 pesagem ·');
+    expect(screen.getByLabelText(realWeight)).toBeTruthy();
   });
 
   it('a rota-âncora /scan volta para Hoje', async () => {

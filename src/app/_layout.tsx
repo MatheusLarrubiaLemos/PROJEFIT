@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { DatabaseProvider } from '@/db/database-provider';
+import { useProfile } from '@/features/profile/use-profile';
 import { t } from '@/i18n';
 import { useColorScheme } from '@/ui/hooks/use-color-scheme';
 import { palettes } from '@/ui/theme';
@@ -31,14 +32,28 @@ export default function RootLayout() {
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <DatabaseProvider>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="scanner/index"
-            options={{ presentation: 'fullScreenModal', title: t.tabs.scanner }}
-          />
-        </Stack>
+        <RootStack />
       </DatabaseProvider>
     </ThemeProvider>
+  );
+}
+
+/** Sem perfil → onboarding (§8.2); com perfil → abas. */
+function RootStack() {
+  const hasProfile = useProfile() !== undefined;
+  return (
+    <Stack>
+      <Stack.Protected guard={hasProfile}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="scanner/index"
+          options={{ presentation: 'fullScreenModal', title: t.tabs.scanner }}
+        />
+        <Stack.Screen name="perfil/editar" options={{ title: t.profile.editTitle }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!hasProfile}>
+        <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
   );
 }

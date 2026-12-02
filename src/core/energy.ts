@@ -11,7 +11,7 @@ import type { ActivityLevel, EnergyMethod, Sex } from './types';
 import { assertPositive } from './units';
 
 /** Coeficientes da EER: a + b·idade + c·altura(cm) + d·peso(kg). */
-interface EerCoefficients {
+export interface EerCoefficients {
   a: number;
   b: number;
   c: number;
@@ -73,17 +73,33 @@ function assertBody({ ageYears, heightCm, weightKg }: BodyInput): void {
   assertPositive(weightKg, 'peso');
 }
 
+export interface EerEquation {
+  coefficients: EerCoefficients;
+  /** +20 kcal de deposição de energia na faixa 14–18; 0 nos adultos. */
+  depositionKcal: number;
+  /** `true` na faixa 14–18 (no app, quem tem 18 anos). */
+  teen: boolean;
+}
+
+/** Equação de EER que vale para a idade (a tela "ver a fórmula" mostra a mesma). */
+export function eerEquation(sex: Sex, ageYears: number, activity: ActivityLevel): EerEquation {
+  if (ageYears < 14) throw new RangeError('EER: faixa etária não suportada (< 14 anos)');
+  if (ageYears < 19) {
+    return {
+      coefficients: EER_14_TO_18[sex][activity],
+      depositionKcal: EER_14_TO_18_DEPOSITION_KCAL,
+      teen: true,
+    };
+  }
+  return { coefficients: EER_ADULT[sex][activity], depositionKcal: 0, teen: false };
+}
+
 /** EER 2023 (kcal/dia). Idade < 14 não é suportada (o app é para maiores de 18). */
 export function eer2023(input: BodyInput & { activity: ActivityLevel }): number {
   assertBody(input);
   const { sex, ageYears, heightCm, weightKg, activity } = input;
-  if (ageYears < 14) throw new RangeError('EER: faixa etária não suportada (< 14 anos)');
-  if (ageYears < 19) {
-    const k = EER_14_TO_18[sex][activity];
-    return k.a + k.b * ageYears + k.c * heightCm + k.d * weightKg + EER_14_TO_18_DEPOSITION_KCAL;
-  }
-  const k = EER_ADULT[sex][activity];
-  return k.a + k.b * ageYears + k.c * heightCm + k.d * weightKg;
+  const { coefficients: k, depositionKcal } = eerEquation(sex, ageYears, activity);
+  return k.a + k.b * ageYears + k.c * heightCm + k.d * weightKg + depositionKcal;
 }
 
 /** Taxa metabólica basal de Mifflin-St Jeor: 10·peso + 6,25·altura − 5·idade + 5 (H) ou − 161 (M). */

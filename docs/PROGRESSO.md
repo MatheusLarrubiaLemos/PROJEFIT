@@ -69,3 +69,77 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
 
 - Para reconferir a TACO: baixar o PDF para `data/raw/` e rodar `npx tsx scripts/verify-taco.ts` (precisa do `pdftotext`).
 - `data/raw/` fica fora do git (arquivos baixados); o `src/data/taco.json` gerado vai no git.
+
+## Fase 3 — Onboarding, perfil, IMC e metas ✅ (02/12/2026)
+
+**Feito**
+
+- **Onboarding (§8.2)**, 7 telas:
+  - boas-vindas;
+  - dados: sexo, nascimento DD/MM/AAAA, altura, peso;
+  - gestação/lactação, só para mulheres;
+  - atividade;
+  - objetivo: peso-meta e ritmo pela regra de 1%;
+  - resumo;
+  - consentimento (LGPD).
+  - Validação com zod e bloqueios da §5: menor de 18 anos; "emagrecer" indisponível com IMC < 18,5 ou gestação; peso-meta com IMC ≥ 18,5 e menor que o peso atual.
+  - Nada é gravado antes do consentimento. Ao concluir, perfil e primeira pesagem são gravados numa transação.
+- **Resumo e Perfil:**
+  - Card de IMC da OMS: escala de 8 classes com marcador, faixa saudável e distância até ela, banner "acima do peso" e notas (músculo; 60+ pelo SISVAN).
+  - Meta de kcal com as proteções explicadas e "ver a fórmula" (EER 2023 ou Mifflin, com os números do usuário).
+  - Rosca de macros com legenda (gramas e %), fibra, limites da OMS e principais micros da faixa de DRI.
+- **Perfil:**
+  - Dados com edição (react-hook-form + zod, mesmas regras do onboarding).
+  - Escolha do método de energia (EER 2023 ou Mifflin) e da divisão de macros (3 presets + personalizado, soma 100%).
+  - Metas recalculadas na hora (§5.0) e na virada do dia.
+- **Base técnica:**
+  - Rotas protegidas: sem perfil, onboarding; com perfil, abas.
+  - Telas reativas ao banco (`mutate` / `useDbQuery`).
+  - Componentes Button, TextField (foco visível), ChoiceCard (rádio acessível), Card, Banner, ProgressSteps e Screen.
+  - Gráficos MacroDonut e BmiScale em SVG próprio, com cores validadas para contraste e daltonismo (D-041 a D-043).
+- **Testes:** 228 (26 suítes), `src/core` com **100%**.
+  - Casos **A e B da §5.8 digitados na interface**, com os números exatos: IMC 27,8 / 28,7; faixas 59,9–80,7 / 50,4–67,8 kg; 9,3 / 10,2 kg acima; metas 2.550 / 1.580 kcal; macros 159·287·85 / 99·178·53 g; fibra, limites e sódio.
+  - **C**: equação 14–18, meta 1.900, "já está na faixa". **D**: 17 anos bloqueado. **E**: IMC 17,5 sem "emagrecer". **F**: meta 58 kg bloqueada, mínimo 60,0 kg.
+  - Também cobertos: edição do perfil, Perfil sem pesagem, virada do dia, troca de sexo, ritmo pela regra de 1%, numeração das etapas e escala de IMC.
+- **Conferido na web** (Playwright; 390, 360 e 320 dp; claro e escuro), sem erros no console:
+  - fluxo completo do caso A (IMC 27,8, 2.550 kcal) até as abas;
+  - Perfil inteiro e edição (90 → 88 kg mudou o IMC para 27,2);
+  - foco dos campos;
+  - IMCs extremos (14,8 e 46,3).
+  - Corrigidos nessa conferência: erro de `transform-origin` da rosca na web, nomes da escala de IMC sobrepostos, contorno do navegador dentro dos campos, aviso de `initialRouteName` obsoleto e numeração das etapas para homens ("de 6").
+- **Revisão independente** (`/code-review`): 9 achados, todos corrigidos.
+  - A edição arredondava altura/peso/meta e podia criar pesagem.
+  - As metas não mudavam na virada do dia.
+  - A pergunta de gestação vinha respondida depois de trocar o sexo.
+  - O Perfil ficava vazio sem pesagem.
+  - A edição travava com o peso-meta já atingido.
+  - O menu de desenvolvimento não atualizava os cards.
+  - O ritmo era trocado sem aparecer.
+  - A regra da equação de EER e o limite de 30 kg estavam repetidos na interface.
+  - Um teste de navegação ficava sem `finally`.
+- **Texto do consentimento** conferido com a documentação atual da Anthropic: a §10 do plano estava desatualizada. Texto corrigido e divergência registrada (D-049; docs/FONTES.md).
+
+**Como testar**
+
+- `npm run check`.
+- Rodar o app:
+
+  ```bash
+  npx expo start
+  ```
+
+  Abra no Expo Go (Android) ou use `--web`. Sem perfil, o app abre em "Boas-vindas".
+
+- Digite o caso A:
+  - Homem, 01/01/1996, 180 cm, 90 kg, Pouco ativo, Emagrecer, meta 80 kg, 0,5 kg/sem.
+  - O resumo deve mostrar: IMC 27,8 (Sobrepeso), faixa 59,9–80,7 kg, 9,3 kg acima, meta 2.550 kcal, P 159 g · C 287 g · G 85 g.
+  - Aceite o consentimento: o app vai para as abas.
+- No **Perfil**, toque em "Editar dados" e mude o peso: o IMC e as metas mudam na hora. Teste também "Ver a fórmula" e os presets de macros.
+- Para refazer o onboarding, apague os dados do app (Android: Configurações → Apps → Expo Go → Limpar dados; web: limpar os dados do site).
+
+**Pendências / observações**
+
+- O consentimento promete "exportar ou apagar todos os seus dados… no Perfil". Esses recursos estão na **Fase 9** (§8.8), antes da entrega.
+- Fase 6: o servidor deve aceitar só `claude-sonnet-5-5` e `claude-haiku-5-5` em `SCAN_MODEL`, por causa da retenção (D-049). Reconferir a documentação de privacidade da Anthropic.
+- Perguntas ao usuário continuam abertas: D-014 (AMDR aos 18 anos) e D-015 (água aos 18 anos).
+- Largura-alvo mínima: 360 dp (D-042).

@@ -63,3 +63,45 @@ Registro das decisões tomadas durante a execução do PLANO.md (regra §1.6). M
 - **D-038 — React Compiler.** O template liga o React Compiler; dependências artificiais em `useMemo` (ex.: `void version`) não são respeitadas por ele. Estados recalculados após ações ficam em `useState` explícito.
 - **D-039 — Substituição completa nos repositórios.** `upsertFood` e `saveProfile` gravam todas as colunas: campo opcional ausente vira `null` (ou o padrão do plano). O Drizzle omite chaves `undefined` no `ON CONFLICT … SET`, e o valor antigo ficaria no banco (ex.: marca ou selo da ANVISA de uma versão anterior do produto). Para mudanças parciais: `updateProfile`/`updateWeight`/`updateLogEntry`. Achado da revisão da Fase 2.
 - **D-040 — Robustez do pipeline da TACO.** Só o erro de digitação conhecido da planilha é corrigido (`,0,02` → 0,02); qualquer outro texto fora da legenda faz o build falhar. O download é validado como XLSX (assinatura ZIP) antes de salvar. Numa nova versão dos dados, itens da TACO que saíram são removidos da tabela (o diário guarda cópias).
+
+## Fase 3 — Onboarding, perfil, IMC e metas (02/12/2026)
+
+- **D-041 — Cores dos gráficos.** Conferidas com o validador da skill de dataviz em 02/12/2026.
+  - **Macros** (ordem fixa P → C → G → Álcool, iguais em todo o app): claro `#257de0 / #f47230 / #00b894 / #f2a600`; escuro `#338ced / #e76624 / #00a888 / #d28e05`. Vizinhos da rosca, com a volta, passam em tudo. No claro, o pior par tem ΔE 11,8 em daltonismo e 23,8 em visão normal; no escuro, 11,1 e 21,1. No claro, carboidrato, gordura e álcool ficam abaixo de 3:1 contra o branco (aviso do validador). Por isso a legenda com nome, gramas e % fica sempre visível e há 2 px de espaço entre as fatias. Os textos usam as cores de texto, nunca a da série.
+  - **Escala de IMC** (§5.1):
+    - Os azuis da magreza formam uma escala ordinal de um só matiz e passam em tudo.
+    - O normal é verde.
+    - Do sobrepeso à obesidade III vai amarelo → laranja → vermelho → vermelho-escuro. Esse braço passa em luminosidade monotônica, com degraus ≥ 0,06.
+  - **Desvio registrado:** o validador quer um só matiz em escala ordinal (o braço quente varia 52–54°) e cinza no meio de escala divergente. Valem as cores da tabela da §5.1 (convenção de semáforo). Classes vizinhas são parecidas de propósito, então a cor nunca está sozinha: limites e nomes dos grupos embaixo, valor e nome da classe no card, descrição para o leitor de tela.
+- **D-042 — Larguras da escala de IMC.** As 8 classes têm peso 1, exceto Normal e Sobrepeso, com peso 3 (escala ordinal, não proporcional ao IMC). Com peso 1, "Normal" e "Sobrepeso" se sobrepunham (visto na web). Com peso 3, cabem sem encostar numa tela de 360 dp, e o marcador ganha resolução onde está a maioria das pessoas.
+  - Os limites escritos (16 … 40) vêm de `BMI_CLASSES` (src/core). As classes abertas são desenhadas de 13 a 16 e de 40 a 50, só para posicionar o marcador.
+  - O rótulo "Você: 27,8" fica preso às bordas nos IMCs extremos.
+  - Largura-alvo mínima: 360 dp. Em 320 dp os nomes ficam colados, sem sobrepor.
+- **D-043 — Gráficos com SVG próprio.** A rosca e a escala usam componentes próprios em `src/ui/charts` (react-native-svg + View), o _fallback_ previsto na §3, sem o react-native-gifted-charts. Motivo: controle dos 2 px entre fatias, da legenda, da descrição acessível e do mesmo desenho no nativo e na web.
+  - A rosca começa às 12 h, no sentido horário, e mostra no máximo 5 fatias (o resto vira "Outros").
+  - A variante comparativa (anel externo = consumido, interno = meta) já existe para a Fase 8. O anel cinza só aparece vazio.
+  - A rotação usa `transform="rotate(-90 c c)"`: `rotation/origin` do react-native-svg gera `transform-origin`, que o React DOM rejeita (erro na web).
+  - Reavaliar a biblioteca nos gráficos de linha e barras (Fase 5).
+- **D-044 — Onboarding sem gravar nada antes do consentimento.** O rascunho fica só na memória (zustand): fechar o app no meio perde o rascunho. Só o "Concluir" da tela 7 grava o perfil (com `consentAt`) e a primeira pesagem, numa transação, como pede a LGPD para dados sensíveis (§10).
+  - Validação com zod, com os mesmos schemas na edição do perfil. Data de nascimento digitada com máscara DD/MM/AAAA, sem seletor nativo: funciona no Expo Go e na web e é acessível.
+  - Homens pulam a etapa de gestação e veem "Etapa N de 6"; mulheres veem "de 7".
+- **D-045 — Rotas protegidas.** `Stack.Protected` usa a existência do perfil: sem perfil, só o grupo `(onboarding)`; com perfil, as abas, o scanner e a edição. Ao concluir o onboarding a guarda vira e o app abre em "/". O `anchor` do onboarding é `boas-vindas`; o `initialRouteName` está obsoleto no SDK 58.
+- **D-046 — Telas que reagem ao banco.** As gravações passam por `mutate(db, …)` (ou chamam `notifyDbChanged()` depois de uma transação). As leituras usam `useDbQuery`, um contador de versão com `useSyncExternalStore`. Assim funcionam igual no app (expo-sqlite, nativo e web) e nos testes (sql.js), sem depender do _change listener_ do expo-sqlite. Leituras são síncronas (D-034). Na web, o expo-sqlite mostra uma vez, só em desenvolvimento, o aviso "Using synchronous SQLite operations…" (esperado).
+- **D-047 — Edição do perfil.** Usa react-hook-form + zodResolver, com `useWatch` no lugar de `watch` (o `watch` faz o React Compiler pular o componente). Se o peso mudar, a pesagem de hoje é criada ou atualizada, e as metas são recalculadas na hora (§5.0).
+- **D-048 — Micros em destaque.** A §8.2 pede "principais micros" sem listar quais. No resumo e no perfil: cálcio, ferro, vitamina D, vitamina C, vitamina A (RAE), B12, magnésio e zinco, com os valores da faixa de DRI do usuário. A lista completa fica na tela de Nutrientes (Fase 8).
+- **D-049 — Texto do consentimento × documentação atual da Anthropic (divergência registrada).** A §10 diz que, "pela documentação da Claude API, imagens enviadas não ficam armazenadas além da requisição e não são usadas para treinar modelos". A documentação conferida em 02/12/2026 (docs/FONTES.md) diz outra coisa:
+  - o conteúdo das conversas **não é retido por padrão**;
+  - os "Covered Models" (família Fable 5/Mythos 5) exigem **30 dias** de retenção;
+  - conteúdo **sinalizado** por violar as políticas pode ser mantido **por até 2 anos**;
+  - os Termos Comerciais proíbem treinar com o conteúdo do cliente.
+
+  O texto da tela 7 agora diz: não é usado para treinar modelos e não fica guardado depois da análise, exceto conteúdo sinalizado, mantido por até 2 anos. Vale para os modelos do plano (`claude-sonnet-5-5`, `claude-haiku-5-5`), que não são "Covered Models". **Fase 6:** o servidor só aceita esses dois em `SCAN_MODEL`. Trocar por um "Covered Model" exige mudar este texto antes.
+
+- **D-050 — Nome da classe no banner.** O card mostra o nome da tabela da §5.1 ("Sobrepeso (pré-obesidade)"). O banner usa o nome curto do exemplo da §5.1, "Pela classificação da OMS, você está acima do peso (IMC 27,8 — Sobrepeso).", sem parênteses dentro de parênteses.
+- **D-051 — Foco visível nos campos.** O campo focado ganha borda de 2 px na cor primária (ou na de erro). Na web, o anel de foco padrão do navegador desenhava um retângulo dentro da caixa arredondada; foi trocado por contorno sólido de 0 px.
+- **D-052 — Objetivo gravado não trava a edição.** Na edição do perfil, um "emagrecer" já gravado não é barrado de novo (IMC < 18,5 ou gestação), e o mesmo peso-meta pode já ter sido atingido. O motor já trata esses estados: passa a manter o peso e mostra o aviso (§5). Escolher "emagrecer" agora, ou um peso-meta novo, segue as regras do onboarding. O mínimo do peso-meta (IMC ≥ 18,5) vale sempre. Achado da revisão da Fase 3.
+- **D-053 — Números exatos nos campos editáveis.** Campos preenchidos com valores gravados (altura, peso, peso-meta, macros personalizados) usam a escrita mais curta que volta ao mesmo número, com vírgula ("175,5", "89,45", "80"). Salvar sem mexer não muda nada nem cria pesagem.
+- **D-054 — Data de hoje em telas abertas.** `useToday` muda à meia-noite e quando o app volta ao primeiro plano. O Perfil recalcula idade, faixa de DRI e metas na virada do dia, sem precisar de outra gravação.
+- **D-055 — Perfil sem pesagem.** Mostra os dados com o aviso "Nenhuma pesagem registrada…" e o botão de edição. Informar o peso registra a primeira pesagem e libera o IMC e as metas. Isso pode acontecer quando o histórico de pesagens ficar editável (Fase 5).
+- **D-056 — Ritmo efetivo.** `clampWeeklyRate` (src/core) dá o ritmo que vale para o peso: o escolhido, se couber na regra de 1%; senão o maior permitido. É o que aparece marcado no onboarding e na edição, e o que é salvo.
+- **D-057 — Gestação depois de trocar o sexo.** No onboarding, mudar o sexo apaga a resposta anterior sobre gestação/lactação: escolher "Homem" grava "não", e voltar para "Mulher" não pode herdar isso. Na edição, um perfil de homem que passa a mulher precisa responder a pergunta.

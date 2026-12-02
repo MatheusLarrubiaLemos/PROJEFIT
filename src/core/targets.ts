@@ -30,6 +30,7 @@ export const MAX_WEEKLY_RATE_FRACTION = 0.01;
 export const CALORIE_FLOOR_KCAL: Record<Sex, number> = { male: 1500, female: 1200 };
 
 export const WEEKLY_RATE_OPTIONS: readonly WeeklyRateKg[] = [0.25, 0.5, 0.75, 1.0];
+const MIN_WEEKLY_RATE: WeeklyRateKg = 0.25;
 export const RECOMMENDED_WEEKLY_RATE: WeeklyRateKg = 0.5;
 
 /** Ritmos oferecidos na tela: só os permitidos pela regra de 1% do peso. */
@@ -37,6 +38,16 @@ export function allowedWeeklyRates(weightKg: number): WeeklyRateKg[] {
   assertPositive(weightKg, 'peso');
   const max = MAX_WEEKLY_RATE_FRACTION * weightKg;
   return WEEKLY_RATE_OPTIONS.filter((rate) => rate <= max + 1e-9);
+}
+
+/**
+ * Ritmo que vale para o peso: o escolhido, se a regra de 1% permitir; senão o maior permitido
+ * (o mais próximo, porque os permitidos são sempre os menores). A tela mostra este como marcado.
+ */
+export function clampWeeklyRate(rate: WeeklyRateKg, weightKg: number): WeeklyRateKg {
+  const allowed = allowedWeeklyRates(weightKg);
+  if (allowed.includes(rate)) return rate;
+  return allowed[allowed.length - 1] ?? MIN_WEEKLY_RATE;
 }
 
 export interface CalorieTargetInput {

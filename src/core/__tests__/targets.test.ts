@@ -2,6 +2,7 @@ import {
   AMDR,
   allowedWeeklyRates,
   CALORIE_FLOOR_KCAL,
+  clampWeeklyRate,
   dailyCalorieTarget,
   defaultWaterGoalMl,
   fiberTargetG,
@@ -27,6 +28,13 @@ describe('ritmos permitidos (regra de 1%)', () => {
     expect(allowedWeeklyRates(49.9)).toEqual([0.25]);
     expect(RECOMMENDED_WEEKLY_RATE).toBe(0.5);
     expect(() => allowedWeeklyRates(0)).toThrow(RangeError);
+  });
+
+  it('ritmo fora da regra vira o maior permitido (o que a tela mostra marcado)', () => {
+    expect(clampWeeklyRate(0.5, 90)).toBe(0.5);
+    expect(clampWeeklyRate(1.0, 60)).toBe(0.5);
+    expect(clampWeeklyRate(0.5, 45)).toBe(0.25);
+    expect(clampWeeklyRate(0.75, 20)).toBe(0.25); // nenhum permitido: o menor ritmo
   });
 });
 

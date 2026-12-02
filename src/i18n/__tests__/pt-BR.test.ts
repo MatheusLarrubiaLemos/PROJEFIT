@@ -1,7 +1,7 @@
 import { BMI_CLASSES } from '@/core/bmi';
 import { NUTRIENT_CODES } from '@/core/nutrients';
 
-import { ptBR } from '../pt-BR';
+import { plural, ptBR } from '../pt-BR';
 
 describe('textos de domínio em pt-BR', () => {
   it('nomes das classes de IMC da OMS (§5.1)', () => {
@@ -29,5 +29,13 @@ describe('textos de domínio em pt-BR', () => {
     });
     expect(ptBR.activityLevels.very_active.label).toBe('Muito ativo');
     expect(ptBR.activityLevels.low_active.description).toContain('Caminhadas');
+  });
+});
+
+describe('plural', () => {
+  it('singular só para 1', () => {
+    expect(plural(1, 'pesagem', 'pesagens')).toBe('1 pesagem');
+    expect(plural(0, 'pesagem', 'pesagens')).toBe('0 pesagens');
+    expect(plural(42, 'item', 'itens')).toBe('42 itens');
   });
 });

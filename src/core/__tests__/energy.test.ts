@@ -3,6 +3,7 @@ import {
   EER_14_TO_18,
   EER_ADULT,
   eer2023,
+  eerEquation,
   maintenanceKcal,
   MIFFLIN_ACTIVITY_FACTORS,
   mifflinBmr,
@@ -11,6 +12,22 @@ import {
 import type { ActivityLevel, Sex } from '../types';
 
 const LEVELS: ActivityLevel[] = ['inactive', 'low_active', 'active', 'very_active'];
+
+describe('equação de EER pela idade', () => {
+  it('18 anos usa a faixa 14–18 (+20 kcal); 19+ usa a de adultos', () => {
+    expect(eerEquation('female', 18, 'low_active')).toEqual({
+      coefficients: EER_14_TO_18.female.low_active,
+      depositionKcal: 20,
+      teen: true,
+    });
+    expect(eerEquation('male', 19, 'active')).toEqual({
+      coefficients: EER_ADULT.male.active,
+      depositionKcal: 0,
+      teen: false,
+    });
+    expect(() => eerEquation('male', 13, 'active')).toThrow(RangeError);
+  });
+});
 
 describe('EER 2023', () => {
   it('as 16 equações seguem a + b·idade + c·altura + d·peso (+20 na faixa 14–18)', () => {

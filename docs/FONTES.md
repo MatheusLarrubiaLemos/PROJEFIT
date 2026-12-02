@@ -103,3 +103,23 @@ Além disso, a planilha traz ruído de ponto flutuante (ex.: 441 Quibe, cru: gor
 - Niacina da TACO = niacina pré-formada; a DRI é em equivalentes de niacina (NE, que somam o
   triptofano). A % da meta de niacina fica, portanto, subestimada (será explicado em "Fontes e metodologia").
 - Sem dados na TACO: açúcares, vitaminas D, E, K, B12, folato e selênio (ficam ausentes, §6.2).
+
+### 02/12/2026 — Privacidade da Claude API × texto do consentimento (Fase 3)
+
+A tela 7 do onboarding diz o que acontece com a foto/texto enviado ao scanner (§10). Conferido
+na documentação oficial em 02/12/2026 (citações curtas, em inglês):
+
+| Página                                                                   | O que diz                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| platform.claude.com/docs/en/manage-claude/api-and-data-retention         | "Conversation content (your prompts and Claude's outputs) is not retained by default; the exception is Covered Models, which require 30-day retention." Covered Models = família Fable 5/Mythos 5. Conteúdo sinalizado: "Anthropic may retain inputs and outputs for up to 2 years." "Retained data is never used for model training without your express permission." |
+| platform.claude.com/docs/en/build-with-claude/vision (FAQ)               | Apagar imagens enviadas: "No. See API and data retention for how long images are kept." (só a Files API permite apagar). "Anthropic does not use uploaded images to train models."                                                                                                                                                                                     |
+| anthropic.com/legal/commercial-terms (vigente desde 17/06/2025), seção B | "Anthropic may not train models on Customer Content from Services." (Customer Content = entradas e saídas.)                                                                                                                                                                                                                                                            |
+
+- **Divergência com a §10 do plano** ("não ficam armazenadas além da requisição"), que reflete uma
+  versão antiga da FAQ de visão. O texto do app foi ajustado (D-049): não usado para treino; não
+  fica guardado depois da análise com os modelos do plano (Sonnet 5.5 e Haiku 5.5, que não são
+  "Covered Models"); conteúdo sinalizado pode ficar até 2 anos.
+- O app envia a imagem dentro da requisição (base64), sem a Files API e sem _batch_ (que têm
+  retenções próprias).
+- Não lido: o artigo da central de privacidade (privacy.claude.com), por falta de acesso de rede
+  nesta sessão. Reconferir as três páginas na Fase 6 e antes de publicar.

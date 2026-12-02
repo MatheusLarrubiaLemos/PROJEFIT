@@ -80,3 +80,59 @@ export const palettes: Record<ColorScheme, Palette> = {
     warning: '#FDB022',
   },
 };
+
+/**
+ * Cores de dados (gráficos). Validadas com o validador da skill de dataviz em 02/12/2026
+ * (docs/DECISOES.md D-041): macros em ordem fixa P → C → G → Álcool, pares vizinhos da rosca
+ * (com a volta) passam em daltonismo (ΔE ≥ 11) e visão normal (ΔE ≥ 21) nos dois modos.
+ * Texto nunca usa a cor da série: rótulos e valores usam text/textSecondary.
+ */
+export interface MacroColors {
+  protein: string;
+  carbs: string;
+  fat: string;
+  alcohol: string;
+}
+
+export const macroColors: Record<ColorScheme, MacroColors> = {
+  light: { protein: '#257de0', carbs: '#f47230', fat: '#00b894', alcohol: '#f2a600' },
+  dark: { protein: '#338ced', carbs: '#e76624', fat: '#00a888', alcohol: '#d28e05' },
+};
+
+/**
+ * Escala de IMC da OMS (§5.1): azuis (magreza, escala ordenada), verde (normal) e
+ * amarelo → laranja → vermelho → vermelho-escuro (sobrepeso a obesidade III, luminosidade
+ * monotônica). Sempre com o nome da classe em texto junto.
+ */
+export type BmiColorKey =
+  | 'thinness_3'
+  | 'thinness_2'
+  | 'thinness_1'
+  | 'normal'
+  | 'overweight'
+  | 'obesity_1'
+  | 'obesity_2'
+  | 'obesity_3';
+
+export const bmiScaleColors: Record<ColorScheme, Record<BmiColorKey, string>> = {
+  light: {
+    thinness_3: '#1757ac',
+    thinness_2: '#257de0',
+    thinness_1: '#84b9f3',
+    normal: '#008a17',
+    overweight: '#f2a600',
+    obesity_1: '#e4682a',
+    obesity_2: '#c8363a',
+    obesity_3: '#8a2224',
+  },
+  dark: {
+    thinness_3: '#2370cd',
+    thinness_2: '#519ced',
+    thinness_1: '#9dc8f7',
+    normal: '#0aac23',
+    overweight: '#fbb315',
+    obesity_1: '#f18a59',
+    obesity_2: '#dc3c3d',
+    obesity_3: '#b83232',
+  },
+};
