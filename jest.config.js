@@ -7,5 +7,10 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   testPathIgnorePatterns: ['/node_modules/', '/.expo/', '/dist/'],
-  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts', '!src/**/__tests__/**'],
+  // Cobertura da lógica pura (PLANO Fase 1: ≥ 95% em src/core).
+  collectCoverageFrom: ['src/core/**/*.ts', '!src/core/**/__tests__/**', '!src/core/types.ts'],
+  coverageReporters: ['text', 'text-summary'],
+  coverageThreshold: {
+    './src/core/': { statements: 95, branches: 95, functions: 95, lines: 95 },
+  },
 };

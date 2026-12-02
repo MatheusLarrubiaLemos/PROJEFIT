@@ -25,4 +25,18 @@ das bases de alimentos e as conferências feitas.
 
 ## Conferências
 
-_Nenhuma conferência registrada ainda. Fase 2: 20 itens da TACO sorteados conferidos contra o PDF oficial._
+### 02/12/2026 — Fórmulas e tabelas da §5 × fontes oficiais (Fase 1)
+
+Páginas oficiais da Health Canada (lidas com navegador automatizado, pois o site recusa clientes sem
+navegador), em `https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/`:
+
+| Página                                                                                                    | O que foi conferido                                                                                                                                          | Resultado                                                 |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `equations-estimate-energy-requirement.html` (atualizada em 19/11/2025)                                   | 16 equações de EER (H/M × 4 níveis, adultos e 14–18 com +20) e faixas de PAL de adultos                                                                      | **idênticas** à §5.2                                      |
+| `reference-values-vitamins-dietary-reference-intakes-tables-2005.html` e `reference-values-elements.html` | RDA/AI de 24 nutrientes × 2 sexos × 5 faixas, UL por faixa e CDRR do sódio — **420 valores**, conferidos por script célula a célula contra `src/core/dri.ts` | **sem divergências**                                      |
+| `reference-values-macronutrients-dietary-reference-intakes-tables-2005.html`                              | AI de fibra (38/30; 26/25/21), AI de água total (3,7/2,7 L; 18 anos 3,3/2,3 L), AMDR                                                                         | iguais à §5.4, **exceto** a AMDR de 4–18 anos (ver D-014) |
+
+Os vetores da §5.8 (casos A–F, pizza, tendência, ANVISA) são reproduzidos exatamente pelos testes de
+`src/core/__tests__/vectors.test.ts`.
+
+_Pendente (Fase 2): 20 itens da TACO sorteados conferidos contra o PDF oficial._

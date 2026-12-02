@@ -25,3 +25,23 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
 - Ícone e splash ainda são os do template (troca na Fase 10).
 - O teste no celular depende de rodar `npx expo start` no PC (esta sessão roda na nuvem; ver D-011).
 - SDK 58 exige que o `src/app/+html.tsx` customizado renderize `headNodes`/`bodyNodes` (sem isso a web fica sem estilos e sem JavaScript) — já corrigido.
+
+## Fase 1 — Motor nutricional (`src/core`) ✅ (02/12/2026)
+
+**Feito**
+
+- Módulos puros (sem React/Expo, garantido pelo ESLint): `units`, `age`, `bmi` (classes da OMS, faixa saudável, peso-meta mínimo, cintura e RCEst, nota do SISVAN), `energy` (EER 2023 com a faixa 14–18; Mifflin; calibração), `targets` (calorias com piso/teto/regra de 1% e sinalizações, presets de macros, piso de proteína, AMDR/OMS, fibra, limites da OMS, potássio, água), `dri` (tabelas da §5.5 com AI/RDA e UL com escopo e alertas), `nutrients` (catálogo de 39 nutrientes; divisão de energia da pizza), `portion` (escala, totais só com valores conhecidos, cobertura), `weight-trend` (tendência, ritmo, previsão, estatísticas), `safety` (idade, objetivos, peso-meta, alerta de perda rápida), `anvisa` (lupa e NOVA) e `daily-targets` (junta tudo a partir do perfil, do peso e da data).
+- Cada tabela no código cita a fonte. Conferência com as fontes oficiais registrada em `docs/FONTES.md`: EER e PAL idênticas; 420 valores de DRI/UL sem divergência; uma divergência de AMDR para 18 anos registrada em D-014.
+- 124 testes, incluindo **todos os vetores da §5.8** (casos A–F, pizza, tendência, ANVISA) e as bordas: limites exatos do IMC, aniversário mudando a faixa de DRI e a equação de EER, teto de déficit, regra de 1%, pisos, macros a ±1% da meta, recálculo após nova pesagem.
+- Cobertura em `src/core`: **100%** (linhas, ramos, funções); o `npm test` exige ≥ 95%.
+
+**Como testar**
+
+- `npm run check` → typecheck, lint e testes com a tabela de cobertura de `src/core`.
+- Os números aparecem nas telas a partir da Fase 3 (onboarding e perfil).
+
+**Pendências / observações**
+
+- Revisão independente (`/code-review`): 10 achados, 9 corrigidos (alerta de perda rápida pelo peso real, bases velhas nas variações de 7/30 dias, cobertura com energia desconhecida, peso-meta atingido, `roundTo` com números minúsculos, piso de proteína em divisões extremas, mínimo do peso-meta, faixa 24,9–25, textos no `i18n`) e 1 virou pergunta ao usuário (água aos 18 anos, D-015).
+- Perguntas ao usuário: D-014 (AMDR oficial de 4–18 anos nos avisos do personalizado para quem tem 18 anos?) e D-015 (meta de água 2.600/1.800 mL aos 18 anos?).
+- Calibração adaptativa do gasto (§5.7) fica para a Fase 9, como no plano.
