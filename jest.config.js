@@ -8,6 +8,8 @@ module.exports = {
   },
   testPathIgnorePatterns: ['/node_modules/', '/.expo/', '/dist/'],
   setupFiles: ['<rootDir>/jest.setup.ts'],
+  // Fluxos inteiros pela interface (várias telas) passam de 5 s no runner do CI (2 núcleos).
+  testTimeout: 30_000,
   // Cobertura da lógica pura (PLANO Fase 1: ≥ 95% em src/core).
   collectCoverageFrom: ['src/core/**/*.ts', '!src/core/**/__tests__/**', '!src/core/types.ts'],
   coverageReporters: ['text', 'text-summary'],

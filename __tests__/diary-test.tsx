@@ -39,9 +39,6 @@ jest.mock('@/db/database-provider', () => ({
 const db = () => mockDb as AppDb;
 const today = todayIso();
 
-// Fluxos inteiros pela interface (várias telas e buscas): folga para máquinas carregadas (CI).
-jest.setTimeout(30_000);
-
 beforeEach(async () => {
   mockDb = await createTestDb();
   seedTaco(mockDb);
