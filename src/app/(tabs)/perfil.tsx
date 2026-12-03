@@ -4,6 +4,7 @@ import {
   EnergyMethodPicker,
   MacroPresetPicker,
   MealsPreferences,
+  ScannerPreferences,
 } from '@/features/profile/preferences';
 import { ProfileDataCard } from '@/features/profile/profile-data-card';
 import { TargetsSummary } from '@/features/profile/targets-summary';
@@ -33,6 +34,7 @@ export default function ProfileScreen() {
       <EnergyMethodPicker profile={profile} />
       <MacroPresetPicker profile={profile} />
       <MealsPreferences profile={profile} />
+      <ScannerPreferences profile={profile} />
       <RemindersCard />
       {__DEV__ ? <DevPanel /> : null}
       <Banner message={t.disclaimer} />

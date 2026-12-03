@@ -10,6 +10,7 @@ import type { Meal } from '@/core/meals';
 import type { NutrientCode } from '@/core/nutrients';
 import type { MacroWarning } from '@/core/targets';
 import type { ActivityLevel, MacroPreset } from '@/core/types';
+import type { AnalyzeErrorCode } from '@/server/contract';
 
 /** "1 pesagem", "2 pesagens". */
 export function plural(n: number, singular: string, pluralForm: string): string {
@@ -403,6 +404,7 @@ export const ptBR = {
       quick: 'Rápido (kcal/macros)',
       copyYesterday: 'Copiar de ontem',
       photo: 'Foto (IA)',
+      describe: 'Descrever (IA)',
       barcode: 'Código de barras',
     },
     optionHints: {
@@ -410,6 +412,7 @@ export const ptBR = {
       quick: 'Só as calorias (e os macros, se souber).',
       copyYesterday: 'Repete tudo o que foi registrado no dia anterior.',
       photo: 'Fotografe o prato e a IA estima os alimentos.',
+      describe: 'Conte o que comeu, em poucas palavras, e a IA monta a lista.',
       barcode: 'Leia o código de barras de um produto.',
     },
     copied: (n: number) => `${plural(n, 'item copiado', 'itens copiados')} do dia anterior.`,
@@ -617,6 +620,113 @@ export const ptBR = {
     mealsTitle: 'Refeições',
     snacksToggle: 'Mostrar a seção "Lanches"',
     snacksHint: 'Desligado, um lanche registrado vai para a refeição mais próxima do horário.',
+  },
+  scanner: {
+    /** Mensagens do servidor (/api/analyze), por código de erro (§7.2). */
+    errors: {
+      invalid_request: 'Pedido inválido. Atualize o app e tente de novo.',
+      unsupported_mode: 'Este tipo de leitura ainda não está disponível.',
+      invalid_image: 'Não foi possível ler a imagem. Tire outra foto.',
+      unauthorized: 'O servidor não reconheceu o app. Atualize o app.',
+      too_large: 'A imagem ficou grande demais. Tente de novo.',
+      rate_limited: 'Muitas análises em pouco tempo. Espere um pouco e tente de novo.',
+      ai_not_configured: 'A análise por IA ainda não está configurada no servidor.',
+      ai_refused: 'A IA não conseguiu analisar esta imagem. Tente outra foto ou busque o alimento.',
+      ai_invalid: 'A IA respondeu de um jeito inesperado. Tente de novo.',
+      ai_busy: 'O serviço de IA está ocupado agora. Tente de novo em instantes.',
+      ai_error: 'Não foi possível analisar agora. Tente de novo ou busque o alimento.',
+      timeout: 'A análise demorou demais. Tente de novo ou busque o alimento.',
+    } as const satisfies Record<AnalyzeErrorCode, string>,
+    discarded: (n: number) =>
+      n === 1
+        ? '1 item foi descartado por valores fora do esperado.'
+        : `${n} itens foram descartados por valores fora do esperado.`,
+    tooManyItems: (max: number) => `Só os ${max} primeiros itens foram considerados.`,
+    /** Falhas antes de chegar ao servidor (ou resposta ilegível). */
+    clientErrors: {
+      offline: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
+      client_timeout: 'A análise demorou demais. Tente de novo ou busque o alimento.',
+      bad_response: 'O servidor respondeu de um jeito inesperado. Tente de novo.',
+    },
+    // câmera (§8.4)
+    modes: { dish: 'Prato (IA)', barcode: 'Código de barras', label: 'Rótulo' },
+    modesLabel: 'Tipo de leitura',
+    modeSoon: 'Chega numa próxima versão. Por enquanto, fotografe o prato ou busque o alimento.',
+    hint: 'Enquadre o prato inteiro, de cima, com boa luz.',
+    shutter: 'Fotografar o prato',
+    gallery: 'Galeria',
+    galleryHint: 'Escolher uma foto da galeria',
+    describe: 'Descrever',
+    describeHintShort: 'Descrever a refeição em texto',
+    flashOn: 'Ligar o flash',
+    flashOff: 'Desligar o flash',
+    close: 'Fechar o scanner',
+    preparing: 'Preparando a foto…',
+    permissionTitle: 'Permita o uso da câmera',
+    permissionText:
+      'A câmera serve só para fotografar a refeição. A foto vai para a análise e não fica guardada.',
+    permissionButton: 'Permitir câmera',
+    permissionSettings: 'Abrir configurações',
+    permissionDenied:
+      'A câmera está bloqueada para o ProjeFit. Libere nas configurações do celular, ou use a galeria ou o texto.',
+    cameraError: 'Não foi possível abrir a câmera. Use a galeria ou descreva a refeição.',
+    imageError: 'Não foi possível preparar esta foto. Tente outra.',
+    imageTooLarge: 'A foto ficou grande demais mesmo comprimida. Tente outra.',
+    // revisar (§7.7)
+    reviewTitle: 'Revisar',
+    analyzing: 'Analisando sua refeição…',
+    analyzingHint: 'Costuma levar alguns segundos.',
+    notFoodTitle: 'Não encontramos comida aqui',
+    notFoodText: 'Tente outra foto, com o prato inteiro e boa luz, ou busque o alimento.',
+    notFoodTextDescribe:
+      'Não reconhecemos comida na descrição. Escreva o que você comeu e, se souber, as quantidades.',
+    errorTitle: 'Não deu para analisar',
+    emptyItems: 'Nenhum item na lista. Adicione um item ou tente outra foto.',
+    retry: 'Tentar de novo',
+    newPhoto: 'Tirar outra foto',
+    searchInstead: 'Buscar manualmente',
+    describeInstead: 'Descrever a refeição',
+    editDescription: 'Editar descrição',
+    confidence: { alta: 'Confiança alta', media: 'Confiança média', baixa: 'Confiança baixa' },
+    matched: (source: string, name: string) => `${source} · ${name}`,
+    changeFood: (name: string) => `Trocar o alimento de ${name}`,
+    changeTitle: 'Trocar alimento',
+    changeHint: 'Escolha o alimento que melhor descreve este item.',
+    selected: 'Escolhido',
+    amountLabel: (name: string) => `Quantidade de ${name}`,
+    decrease: (step: string) => `Diminuir ${step}`,
+    increase: (step: string) => `Aumentar ${step}`,
+    multipliers: { '0.5': '½×', '1': '1×', '1.5': '1½×', '2': '2×' },
+    multiplierLabel: (label: string) => `${label} a quantidade estimada`,
+    remove: (name: string) => `Remover ${name}`,
+    addItem: 'Adicionar item',
+    totalTitle: 'Total',
+    notesTitle: 'Observações da IA',
+    save: 'Salvar no diário',
+    saved: (n: number, meal: string) => `${plural(n, 'item salvo', 'itens salvos')} em ${meal}.`,
+    undo: 'Desfazer',
+    review: 'Revisar',
+    undone: 'Pronto, os itens saíram do diário.',
+    // descrever (modo texto)
+    describeTitle: 'Descrever (IA)',
+    describeLabel: 'O que você comeu?',
+    describePlaceholder: 'Ex.: almocei arroz, feijão, um bife e salada',
+    describeCount: (n: number, max: number) => `${n}/${max}`,
+    describeHint:
+      'Diga as quantidades, se souber (ex.: 2 colheres de arroz). Sem elas, a IA usa porções caseiras típicas.',
+    describeExamplesLabel: 'Exemplos',
+    describeExamples: [
+      'Almocei arroz, feijão, um bife e salada de alface e tomate',
+      '2 pães franceses com manteiga e um café com leite',
+      'Um prato de macarrão ao sugo e um copo de suco de laranja',
+    ],
+    describeSubmit: 'Analisar',
+    describeEmpty: 'Escreva o que você comeu.',
+    // perfil
+    settingsTitle: 'Scanner',
+    autoLogToggle: 'Salvar direto depois da análise',
+    autoLogHint:
+      'Os itens vão para o diário sem passar pela revisão. Por 6 segundos dá para desfazer ou revisar.',
   },
 } as const;
 

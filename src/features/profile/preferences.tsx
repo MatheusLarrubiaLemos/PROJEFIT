@@ -186,3 +186,27 @@ const mealStyles = StyleSheet.create({
   label: { flex: 1, fontSize: fontSize.body },
   hint: { fontSize: fontSize.small, lineHeight: 20 },
 });
+
+/** Scanner (§7.1): modo automático — salva direto e oferece "Desfazer / Revisar" por 6 s. */
+export function ScannerPreferences({ profile }: { profile: ProfileRow }) {
+  const db = useDb();
+  const colors = useTheme();
+  return (
+    <Card title={t.scanner.settingsTitle} testID="scanner-preferences">
+      <View style={mealStyles.row}>
+        <Text style={[mealStyles.label, { color: colors.text }]}>{t.scanner.autoLogToggle}</Text>
+        <Switch
+          value={profile.autoLogScans}
+          onValueChange={(value) => {
+            mutate(db, (d) => updateProfile(d, { autoLogScans: value }));
+          }}
+          accessibilityLabel={t.scanner.autoLogToggle}
+          testID="autolog-switch"
+        />
+      </View>
+      <Text style={[mealStyles.hint, { color: colors.textSecondary }]}>
+        {t.scanner.autoLogHint}
+      </Text>
+    </Card>
+  );
+}

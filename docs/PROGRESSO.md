@@ -264,3 +264,63 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
 
 - O lembrete foi testado com o módulo simulado e na web (desativado). Falta conferir a notificação num Android de verdade (Expo Go).
 - Lembretes de refeições ficam para a Fase 9 (§8.8).
+
+## Fase 6 — Scanner com IA (foto e texto) 🟡 código pronto, falta a chave da Anthropic (03/12/2026)
+
+**Feito**
+
+- **Servidor (`/api/analyze`, §7.2–7.6, §7.10):**
+  - Claude Sonnet 5.5 com troca automática para o Haiku 5.5; Haiku 5.5 no modo texto.
+  - Saída validada com zod e faixas do §7.4: itens fora delas são descartados com aviso.
+  - Casamento com TACO → USDA → estimativa da IA, com até 3 alternativas e `per100` (D-085).
+  - Segurança: `APP_TOKEN` obrigatório (falha fechado), limites por aparelho e por IP, tamanho e assinatura da imagem conferidos, log só com metadados, chave só no servidor (D-082).
+  - Tokens e custo por análise (D-086).
+- **App:**
+  - Câmera com obturador, galeria e permissão negada (leva às configurações).
+  - Preparo da imagem: lado maior 1280 px, JPEG 0,7 (0,5 acima de 600 KB), sem EXIF (D-091).
+  - Tela de análise com tempo e "Tentar de novo"; **Revisar** (§7.7) com trocar o alimento, ajustar gramas, remover, "Adicionar item" pela busca, totais e refeição pelo horário.
+  - **Descrever** (modo texto, até 500 caracteres).
+  - **Modo automático** (Perfil → Scanner) com aviso de 6 s: "Desfazer" e "Revisar".
+  - Cada análise fica em `scans` (status, tokens, custo, latência).
+- **`npm run eval:scan`** (§7.11): fotos em `eval/photos/` e gabarito em `eval/expected.csv` (fora do git). Prepara as fotos como o app, roda Sonnet × Haiku pelo mesmo código do servidor e gera o resumo em Markdown (erro médio de kcal, viés, itens reconhecidos, latência mediana/p90, % abaixo de 10 s, custo). Guia em `eval/README.md`.
+- **Testes:** 402 (51 suítes), `src/core` com **100%**.
+  - Servidor com respostas simuladas (fixtures): schema, faixas, casamento, nutrientes, sem comida, todos os itens descartados, tempo esgotado, erros da API, limites (inclusive `x-forwarded-for` forjado), token, tamanho e tipo da imagem.
+  - Telas (12 cenários): foto → revisão → salvar no diário; trocar/remover; adicionar pela busca; sem comida; erro 504 e "Tentar de novo"; modo automático com Desfazer e Revisar; galeria; sem permissão; Descrever; "Editar descrição".
+  - `eval:scan`: leitura do gabarito, notas, resumo e preparo da foto com `sharp`.
+- **Conferido na web** (360 dp, claro e escuro), com a resposta da IA **simulada** (interceptada no navegador): revisão, troca de alimento, totais (680 kcal = soma dos itens), aviso "5 itens salvos em Lanches.", Descrever e "sem comida". Sem a chave, o servidor real responde 502 "A análise por IA ainda não está configurada no servidor.", como esperado. Ajustes vistos: campo de quantidade vazando da linha e "Código de barras" cortado (D-090).
+- **Revisão independente** (`/code-review`): 10 achados; 9 corrigidos, 1 mantido por decisão.
+  - Salvar de novo sobrescrevia um alimento USDA/IA já gravado.
+  - Com todos os itens descartados, a resposta dizia "é comida" com lista vazia.
+  - Análises que perdiam a vez (outra foto tirada antes) não eram registradas em `scans`.
+  - A câmera podia disparar antes de estar pronta ao voltar para ela.
+  - Erro ao abrir a galeria não era tratado.
+  - O app desistia antes do pior caso do servidor (agora 60 s).
+  - O limite por IP confiava em `x-forwarded-for` (forjável).
+  - O `eval:scan` calculava kcal fora de `src/core`; nomes de variáveis em português.
+  - Mantido: sair da revisão durante a análise cancela o salvamento automático (D-089).
+
+**Como testar**
+
+- `npm run check`.
+- Com a chave (no `.env` da raiz, nunca no git):
+
+  ```bash
+  npx expo start
+  ```
+
+  Variáveis no servidor: `ANTHROPIC_API_KEY`, `APP_TOKEN` (o mesmo em `EXPO_PUBLIC_APP_TOKEN`) e, opcional, `USDA_API_KEY`. Modelo do scanner: `SCAN_MODEL` (`claude-sonnet-5-5` ou `claude-haiku-5-5`).
+  - Diário → "Escanear" → foto de um prato → Revisar → Salvar.
+  - Aba "Descrever": "arroz, feijão, um bife e salada".
+- Avaliação: coloque ≥ 10 fotos em `eval/photos/`, preencha `eval/expected.csv` (modelo em `eval/expected.example.csv`) e rode:
+
+  ```bash
+  npm run eval:scan
+  ```
+
+**Pendências / observações**
+
+- **Bloqueado pela chave da Anthropic** (`ANTHROPIC_API_KEY`), que ainda não foi configurada. Nenhuma chamada real foi feita; todo teste com a IA até aqui usa respostas simuladas.
+  - Falta: `eval:scan` com ≥ 10 fotos do usuário (Sonnet × Haiku), com os resultados nesta seção.
+  - Falta o "pronto da fase" no celular: prato feito → ≥ 3 itens com gramas plausíveis, salvar e ver no diário e na pizza, latência típica < 10 s.
+  - Depois da avaliação, confirmar com o usuário o modelo padrão do scanner (PLANO, "Decisões a confirmar").
+- As abas "Código de barras" e "Rótulo" mostram "Chega numa próxima versão" até a Fase 7.

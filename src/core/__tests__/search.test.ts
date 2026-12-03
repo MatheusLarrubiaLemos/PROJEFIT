@@ -6,6 +6,7 @@ import {
   preparationsOf,
   scoreTokens,
   search,
+  sharesFoodWord,
   tokenize,
   type SearchDoc,
 } from '../search';
@@ -41,6 +42,18 @@ describe('pontuação (§6.6)', () => {
     expect(same).toBeCloseTo(0.7 + 0.3 * (2 / 3) + 0.1, 9);
     const conflict = scoreTokens(['batata', 'cozido'], ['batata', 'inglesa', 'cru']);
     expect(conflict).toBeCloseTo(0.35 + 0.3 * (1 / 3) - 0.2, 9);
+  });
+});
+
+describe('palavra do alimento em comum (casamento automático, §7.6)', () => {
+  it('só o preparo em comum não basta, embora a pontuação chegue a 0,6', () => {
+    const query = tokenize('quinoa cozida');
+    const cara = tokenize('Cará, cozido');
+    expect(scoreTokens(query, cara)).toBeCloseTo(0.6, 9);
+    expect(sharesFoodWord(query, cara)).toBe(false);
+    expect(sharesFoodWord(tokenize('arroz cozido'), tokenize('Arroz, tipo 1, cozido'))).toBe(true);
+    expect(sharesFoodWord(tokenize('feij'), tokenize('Feijão, carioca, cozido'))).toBe(true);
+    expect(sharesFoodWord(tokenize('cozido'), tokenize('Arroz, cozido'))).toBe(false);
   });
 });
 

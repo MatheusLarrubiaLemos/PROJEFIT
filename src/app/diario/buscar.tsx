@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +9,9 @@ import type { FoodRow } from '@/db/schema';
 import { useDiaryTarget } from '@/features/diary/params';
 import { buildFoodIndex, searchFoods } from '@/features/foods/food-search';
 import { useProfile } from '@/features/profile/use-profile';
+import { SCAN_PICK } from '@/features/scanner/pick';
+import { useScanSession } from '@/features/scanner/session';
+import { newId } from '@/db/ids';
 import { formatNumber } from '@/i18n/format';
 import { t } from '@/i18n';
 import { SegmentedControl } from '@/ui/components/segmented-control';
@@ -26,11 +29,16 @@ function narrow(foods: FoodRow[], query: string): FoodRow[] {
   return query.length >= MIN_QUERY ? searchFoods(buildFoodIndex(foods), query, 50) : foods;
 }
 
-/** Buscar (§8.5): busca com atraso enquanto digita; abas Todos · Recentes · Favoritos. */
+/**
+ * Buscar (§8.5): busca com atraso enquanto digita; abas Todos · Recentes · Favoritos.
+ * Com `pick=scan`, o alimento tocado entra na revisão do scanner (§7.7 "+ adicionar item").
+ */
 export default function SearchFoodScreen() {
   const colors = useTheme();
   const profile = useProfile();
   const { date, meal } = useDiaryTarget(profile?.mealsConfig);
+  const { pick } = useLocalSearchParams<{ pick?: string }>();
+  const pickForScan = pick === SCAN_PICK;
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [tab, setTab] = useState<SearchTab>('all');
@@ -94,12 +102,17 @@ export default function SearchFoodScreen() {
         renderItem={({ item }) => (
           <FoodResult
             food={item}
-            onPress={() =>
+            onPress={() => {
+              if (pickForScan) {
+                useScanSession.getState().addFood(item, newId());
+                router.back();
+                return;
+              }
               router.push({
                 pathname: '/diario/alimento/[id]',
                 params: { id: item.id, date, meal },
-              })
-            }
+              });
+            }}
           />
         )}
       />

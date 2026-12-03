@@ -40,7 +40,7 @@ export function SegmentedControl<K extends string>({
               selected && { backgroundColor: colors.surface, borderColor: colors.border },
             ]}>
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[
                 styles.label,
                 { color: selected ? colors.text : colors.textSecondary },
@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     paddingHorizontal: spacing.one,
   },
-  label: { fontSize: fontSize.small },
+  label: { fontSize: fontSize.small, textAlign: 'center' },
   selectedLabel: { fontWeight: '700' },
 });

@@ -1,0 +1,109 @@
+{
+  "is_food": true,
+  "items": [
+    {
+      "name_pt": "Arroz branco cozido",
+      "name_en": "rice, white, cooked",
+      "search_terms_pt": "arroz tipo 1 cozido",
+      "preparation": "cozido",
+      "is_beverage": false,
+      "estimated_amount": 150,
+      "portion_description": "4 colheres de sopa",
+      "confidence": "alta",
+      "estimate_per_100": {
+        "energy_kcal": 128,
+        "protein_g": 2.5,
+        "carbs_g": 28.1,
+        "fat_g": 0.2,
+        "fiber_g": 1.6
+      }
+    },
+    {
+      "name_pt": "Feijão carioca cozido",
+      "name_en": "beans, pinto, mature seeds, cooked",
+      "search_terms_pt": "feijão carioca cozido",
+      "preparation": "cozido",
+      "is_beverage": false,
+      "estimated_amount": 100,
+      "portion_description": "1 concha média",
+      "confidence": "alta",
+      "estimate_per_100": {
+        "energy_kcal": 76,
+        "protein_g": 4.8,
+        "carbs_g": 13.6,
+        "fat_g": 0.5,
+        "fiber_g": 8.5
+      }
+    },
+    {
+      "name_pt": "Bife de contra-filé grelhado",
+      "name_en": "beef, top loin, steak, grilled",
+      "search_terms_pt": "carne bovina contra-filé sem gordura grelhado",
+      "preparation": "grelhado",
+      "is_beverage": false,
+      "estimated_amount": 120,
+      "portion_description": "1 bife médio",
+      "confidence": "media",
+      "estimate_per_100": {
+        "energy_kcal": 194,
+        "protein_g": 35.9,
+        "carbs_g": 0,
+        "fat_g": 4.5,
+        "fiber_g": 0
+      }
+    },
+    {
+      "name_pt": "Quinoa cozida",
+      "name_en": "quinoa, cooked",
+      "search_terms_pt": "quinoa cozida",
+      "preparation": "cozido",
+      "is_beverage": false,
+      "estimated_amount": 50,
+      "portion_description": "2 colheres de sopa",
+      "confidence": "media",
+      "estimate_per_100": {
+        "energy_kcal": 120,
+        "protein_g": 4.4,
+        "carbs_g": 21.3,
+        "fat_g": 1.92,
+        "fiber_g": 2.8
+      }
+    },
+    {
+      "name_pt": "Alimento sem correspondência (teste)",
+      "name_en": "test item without match",
+      "search_terms_pt": "zzz item sem base",
+      "preparation": "outro",
+      "is_beverage": true,
+      "estimated_amount": 200,
+      "portion_description": "1 copo",
+      "confidence": "baixa",
+      "estimate_per_100": {
+        "energy_kcal": 34,
+        "protein_g": 0,
+        "carbs_g": 8.7,
+        "fat_g": 0,
+        "fiber_g": 0
+      }
+    },
+    {
+      "name_pt": "Farinha de mandioca torrada (quantidade impossível)",
+      "name_en": "cassava flour, toasted",
+      "search_terms_pt": "farinha de mandioca torrada",
+      "preparation": "outro",
+      "is_beverage": false,
+      "estimated_amount": 5000,
+      "portion_description": "?",
+      "confidence": "baixa",
+      "estimate_per_100": {
+        "energy_kcal": 365,
+        "protein_g": 1.2,
+        "carbs_g": 89.2,
+        "fat_g": 0.3,
+        "fiber_g": 6.5
+      }
+    }
+  ],
+  "meal_type_guess": "lunch",
+  "notes_pt": "Considerei o bife sem gordura aparente."
+}

@@ -15,6 +15,8 @@ interface TextFieldProps {
   keyboardType?: KeyboardTypeOptions;
   suffix?: string;
   maxLength?: number;
+  /** Caixa de várias linhas (ex.: descrição da refeição). */
+  multiline?: boolean;
   testID?: string;
 }
 
@@ -34,6 +36,7 @@ export function TextField({
   keyboardType,
   suffix,
   maxLength,
+  multiline = false,
   testID,
 }: TextFieldProps) {
   const colors = useTheme();
@@ -60,10 +63,11 @@ export function TextField({
           placeholderTextColor={colors.textSecondary}
           keyboardType={keyboardType}
           maxLength={maxLength}
+          multiline={multiline}
           accessibilityLabel={label}
           accessibilityHint={hint}
           testID={testID}
-          style={[styles.input, { color: colors.text }]}
+          style={[styles.input, multiline && styles.multiline, { color: colors.text }]}
         />
         {suffix ? (
           <Text style={[styles.suffix, { color: colors.textSecondary }]}>{suffix}</Text>
@@ -106,6 +110,7 @@ const styles = StyleSheet.create({
     outlineStyle: 'solid',
     outlineWidth: 0,
   },
+  multiline: { minHeight: 112, textAlignVertical: 'top', paddingTop: spacing.one + 2 },
   suffix: { fontSize: fontSize.body, marginLeft: spacing.one },
   hint: { fontSize: fontSize.small },
 });

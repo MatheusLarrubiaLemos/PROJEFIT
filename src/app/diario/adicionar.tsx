@@ -17,7 +17,7 @@ import { useToday } from '@/ui/hooks/use-today';
 import { fontSize } from '@/ui/theme';
 import { useToast } from '@/ui/toast';
 
-/** "+ Adicionar" (§8.3): Buscar · Rápido · Copiar de ontem · Foto (IA) · Código de barras. */
+/** "+ Adicionar" (§8.3): Buscar · Rápido · Copiar de ontem · Foto (IA) · Descrever · Código. */
 export default function AddToDiaryScreen() {
   const db = useDb();
   const colors = useTheme();
@@ -66,14 +66,21 @@ export default function AddToDiaryScreen() {
         icon="camera-outline"
         title={o.photo}
         description={h.photo}
-        onPress={() => router.replace('/scanner')}
+        onPress={() => router.replace({ pathname: '/scanner', params })}
         testID="add-photo"
+      />
+      <ActionRow
+        icon="text-box-outline"
+        title={o.describe}
+        description={h.describe}
+        onPress={() => router.replace({ pathname: '/scanner/descrever', params })}
+        testID="add-describe"
       />
       <ActionRow
         icon="barcode-scan"
         title={o.barcode}
         description={h.barcode}
-        onPress={() => router.replace('/scanner')}
+        onPress={() => router.replace({ pathname: '/scanner', params })}
         testID="add-barcode"
       />
     </Screen>

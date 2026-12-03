@@ -151,3 +151,67 @@ Registro das decisões tomadas durante a execução do PLANO.md (regra §1.6). M
   - Na web não há lembretes: o módulo é carregado sob demanda, só no celular.
   - Falta testar no Android de verdade (o Jest usa um mock).
 - **D-079 — Alerta de perda rápida** (§10). Aparece no topo do Progresso quando `rapidLossAlert` (core) dispara, com o limite (1,5%/semana) vindo do core.
+
+## Fase 6 — Scanner com IA, foto e texto (03/12/2026)
+
+- **D-080 — Reserva do Sonnet 5.5.** Se o Sonnet 5.5 recusar, o próprio servidor da Anthropic tenta o Sonnet 5 (_server-side fallback_, beta `server-side-fallback-2026-07-01`).
+  - O Sonnet 5 vai nomeado, e não pela lista `default`, que pode incluir modelos com retenção de 30 dias (D-049).
+  - O Haiku 5.5 não tem reserva.
+  - O custo vem do `usage` de cada modelo que respondeu (`usage.iterations`), com o preço dele. O `scans.model` guarda quem respondeu.
+- **D-081 — Chamada ao Claude** (§7.3).
+  - **`max_tokens` 4096**, não 2048: o raciocínio interno do modelo também conta como saída, e um prato com muitos itens pode ser cortado. Só os tokens gerados são cobrados.
+  - Usa `create` + conferência com zod, no lugar de `messages.parse`. Assim o `stop_reason` é lido antes: recusa vira `ai_refused` e resposta cortada vira `ai_invalid`, em vez de "JSON inválido". Usa o formato zod da API beta, porque a reserva da D-080 é beta.
+  - Esforço `low`.
+  - **Prazo total de 30 s**, somando as tentativas. Há uma nova tentativa em 429/529 (depois de 3 s) ou em 5xx/falha de conexão (depois de 1 s), só se ainda sobrarem 8 s.
+  - O endereço da API é fixo (`https://api.anthropic.com`): o SDK leria `ANTHROPIC_BASE_URL` do ambiente, e a chave não deve ir a outro lugar.
+  - `SCAN_MODEL` só aceita os dois modelos do plano. Um valor fora da lista usa o Sonnet 5.5.
+- **D-082 — Segurança e limites do `/api/analyze`** (§7.10).
+  - Servidor sem `APP_TOKEN` recusa tudo (401): falha fechado.
+  - Limites: por aparelho, 10 por minuto e 150 por dia; por IP, 30 por minuto e 500 por dia. O IP tem limite maior porque várias pessoas podem sair pelo mesmo IP (Wi-Fi, NAT da operadora).
+  - Os limites ficam na memória de cada instância do servidor (_best-effort_). A proteção real é o limite mensal de gastos no console da Anthropic.
+  - O IP vem só de `cf-connecting-ip`, posto pela plataforma de hospedagem. O `x-forwarded-for` é ignorado: qualquer cliente o forja e trocaria de "IP" a cada pedido. Sem o cabeçalho (desenvolvimento local), todos contam como um IP só.
+  - O `x-device-id` é um UUID aleatório, gravado nas configurações do app na primeira análise. Também pode ser forjado; por isso o limite por IP existe junto.
+  - O tamanho é conferido antes de ler o corpo e depois. A imagem vai até 1,2 MB e o tipo declarado precisa bater com a assinatura do arquivo (JPEG, PNG ou WebP).
+  - O texto do "Descrever" vai entre marcas no prompt, sem `<` e `>`, para não fechar a marca.
+  - O log tem só metadados (id, modo, status, código, modelo, latência, nº de itens, tokens, custo). Nunca leva a imagem nem o texto.
+- **D-083 — Contrato: extensões ao §7.2.**
+  - As alternativas trazem `per100`: trocar o alimento na revisão é instantâneo, sem nova chamada.
+  - Cada item traz `nameEn`, guardado em `foods.name_en`.
+  - A resposta traz a `promptVersion` (comparação no `eval:scan`).
+  - `notes` é uma lista: a observação da IA mais os avisos do servidor (itens descartados, itens demais).
+  - Códigos de erro: `invalid_request`, `unsupported_mode`, `invalid_image`, `unauthorized`, `too_large`, `rate_limited`, `ai_not_configured`, `ai_refused`, `ai_invalid`, `ai_busy`, `ai_error`, `timeout`. A mensagem em pt-BR vem do i18n. 429 leva `retry-after`.
+  - O modo `label` responde 400 `unsupported_mode` até a Fase 7. Sem a chave da Anthropic, a resposta é 502 `ai_not_configured`.
+- **D-084 — Bebidas: 1 mL ≈ 1 g.** Itens com `is_beverage` chegam em mL e são casados com alimentos por 100 g (TACO/USDA) como se 1 mL fosse 1 g, sem tabela de densidades. Para bebidas à base de água o erro é pequeno (suco ≈ 1,04 g/mL, leite ≈ 1,03). A unidade mostrada e gravada é mL; alimentos novos da USDA/IA ficam com `basis = 'ml'`.
+- **D-085 — Casamento com a base** (§7.6).
+  - A TACO é aceita com pontuação ≥ 0,6 **e** pelo menos uma palavra de alimento em comum (`sharesFoodWord`). Só com a pontuação, o preparo em comum bastava numa busca de duas palavras ("quinoa cozida" × "Cará, cozido" = 0,6).
+  - Até 3 alternativas. Quando o escolhido vem da TACO ou da USDA, a estimativa da IA sempre está entre elas, como reserva.
+  - A melhoria opcional do item 6 (desempate pelo Haiku) fica de fora. Volta se o `eval:scan` mostrar escolhas erradas na TACO.
+- **D-086 — Registro em `scans`.** A linha é gravada quando a análise volta, com status `ok`, `not_food` ou `error`, tokens, custo e código do erro. Não espera o "Salvar": o custo de revisões abandonadas também conta, e o de análises que perderam a vez (a pessoa tirou outra foto antes da primeira voltar): são gravadas, mas não substituem a atual. A latência é medida no app e inclui o envio.
+- **D-087 — O que vai para o diário.**
+  - Nome do item: o da TACO, quando casado com ela (como na busca). Para USDA e IA, o nome em português dado pela IA, porque os nomes da USDA são em inglês.
+  - Itens da USDA e da IA viram linhas em `foods` (nome em pt, `name_en`, base g ou mL) para aparecer em Recentes. Os da TACO só são marcados como usados. Um alimento USDA/IA que já existe não é sobrescrito: a primeira gravação vale.
+  - O rótulo da porção ("4 colheres de sopa") só fica se a quantidade não foi mudada.
+- **D-088 — Refeição de destino.** Quem escolhe é o app: vem da rota (aberto pelo diário) ou do horário, com a configuração da pessoa (§7.7, inclusive "Lanches" desligado). O `suggestedMeal` do servidor usa a configuração padrão e é só informativo. A refeição pode ser trocada na revisão.
+- **D-089 — Modo automático** (§7.1).
+  - Desligado por padrão; o interruptor fica em Perfil → Scanner.
+  - Salva direto só quando há comida e pelo menos um item válido; senão, abre a revisão.
+  - O aviso fica 6 s com duas ações. "Desfazer" tira os itens do diário. "Revisar" tira os itens e reabre a revisão com eles, para ajustar e salvar de novo.
+  - Sair da revisão enquanto a análise roda cancela o salvamento automático (sair = desistir). A análise ainda é registrada em `scans`.
+- **D-090 — Telas do scanner.**
+  - A câmera só fica montada com a tela em foco (libera a câmera ao sair).
+  - As abas "Código de barras" e "Rótulo" mostram "Chega numa próxima versão" até a Fase 7. Galeria e "Descrever" ficam sempre disponíveis, inclusive sem permissão da câmera. Permissão negada de vez leva às configurações do aparelho.
+  - Revisar e Descrever abrem como **modais**, porque abrem por cima do scanner, que é modal de tela cheia. O expo-router avisa que uma tela sem `presentation`, empilhada sobre um modal, vai mudar de comportamento numa versão futura. A busca aberta por "Adicionar item" na revisão também é modal (pelo parâmetro `pick=scan`).
+  - No modo texto, "sem comida" e "erro" oferecem "Editar descrição", que volta com o texto enviado, no lugar de "Tirar outra foto".
+  - O controle segmentado passa a quebrar em até 2 linhas: "Código de barras" não cabia em 360 dp (visto na web), e fontes grandes também precisam.
+  - Na web, o campo de quantidade precisou de `minWidth: 0`: o `<input>` tem largura padrão de ~20 caracteres e vazava da linha.
+- **D-091 — Preparo da imagem** (§7.1).
+  - A API contextual do expo-image-manipulator do SDK 58 decodifica já reduzida (`maxWidth`/`maxHeight` 1280). Se o decodificador ainda entregar mais de 1280 px, reduz de novo; nunca amplia.
+  - JPEG 0,7. Acima de 600 KB, grava de novo em 0,5. Acima de 1,2 MB (limite do servidor), avisa e não envia.
+  - As regras ficam em `image-spec.ts`, sem código nativo, e o `eval:scan` usa as mesmas.
+- **D-092 — `npm run eval:scan`** (§7.11).
+  - Usa o mesmo caminho do servidor: `processAnalysis` (faixas do §7.4 e casamento do §7.6), extraído do handler.
+  - O preparo da foto usa o **sharp** (nova dependência de desenvolvimento, só para o script). Aplica a orientação do EXIF e não grava metadados.
+  - Gabarito em `eval/expected.csv`, uma linha por item: `foto;alimento;gramas;taco;kcal`. As kcal vêm da TACO (número ou nome exato) × gramas, ou direto da coluna `kcal`.
+  - Métricas por modelo: erro médio absoluto de kcal e viés (com sinal), itens reconhecidos (palavra de alimento em comum), latência mediana e p90 (inclui as falhas), fração abaixo de 10 s, custo médio e total.
+  - Chave recusada (401/403) interrompe tudo; outras falhas entram no resumo.
+  - Os resultados ficam em `eval/results/` (fora do git). O guia está em `eval/README.md`.

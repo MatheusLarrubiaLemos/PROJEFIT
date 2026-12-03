@@ -26,6 +26,25 @@ module.exports = defineConfig([
     },
   },
   {
+    // PLANO §1.5: chaves e SDK da Anthropic só no servidor. O app só pode usar o contrato.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/server/**', 'src/app/api/**', '**/__tests__/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@anthropic-ai/*', '@/server/*', '!@/server/contract'],
+              message:
+                'Código do servidor (chaves, SDK) não pode ir para o app: use @/server/contract.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // PLANO §1.7: src/core é puro (sem React/Expo/React Native).
     files: ['src/core/**/*.{ts,tsx}'],
     rules: {

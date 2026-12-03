@@ -13,12 +13,13 @@ interface ToastAction {
 interface Toast {
   id: number;
   message: string;
-  action?: ToastAction;
+  actions: ToastAction[];
 }
 
 interface ToastState {
   toast: Toast | null;
-  show: (message: string, action?: ToastAction) => void;
+  /** Até duas ações (ex.: "Desfazer" e "Revisar"). */
+  show: (message: string, action?: ToastAction | readonly ToastAction[]) => void;
   hide: () => void;
 }
 
@@ -27,7 +28,15 @@ let nextId = 1;
 /** Aviso curto no rodapé (ex.: "Item excluído · Desfazer"). Um por vez; some sozinho. */
 export const useToast = create<ToastState>((set) => ({
   toast: null,
-  show: (message, action) => set({ toast: { id: nextId++, message, action } }),
+  show: (message, action) =>
+    set({
+      toast: {
+        id: nextId++,
+        message,
+        actions:
+          action === undefined ? [] : Array.isArray(action) ? [...action] : [action as ToastAction],
+      },
+    }),
   hide: () => set({ toast: null }),
 }));
 
@@ -51,22 +60,20 @@ export function ToastHost({ bottom = spacing.two }: { bottom?: number }) {
       accessibilityRole="alert"
       testID="toast">
       <Text style={[styles.message, { color: colors.background }]}>{toast.message}</Text>
-      {toast.action ? (
+      {toast.actions.map((action, i) => (
         <Pressable
+          key={action.label}
           onPress={() => {
             // Fecha antes de agir: um segundo toque não encontra mais a ação.
-            const action = toast.action;
             hide();
-            action?.onPress();
+            action.onPress();
           }}
           accessibilityRole="button"
           style={styles.action}
-          testID="toast-action">
-          <Text style={[styles.actionLabel, { color: colors.background }]}>
-            {toast.action.label}
-          </Text>
+          testID={i === 0 ? 'toast-action' : `toast-action-${i}`}>
+          <Text style={[styles.actionLabel, { color: colors.background }]}>{action.label}</Text>
         </Pressable>
-      ) : null}
+      ))}
     </View>
   );
 }

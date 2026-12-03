@@ -116,6 +116,17 @@ function matches(q: string, t: string): boolean {
   return t === q || (q.length >= 3 && t.startsWith(q));
 }
 
+/**
+ * Há pelo menos uma palavra do ALIMENTO (não de preparo) em comum entre busca e nome. Pela
+ * fórmula da §6.6, só o preparo em comum já dá 0,6 numa busca de duas palavras ("quinoa cozida"
+ * × "Cará, cozido"); o casamento automático (§7.6) exige isto além da pontuação.
+ */
+export function sharesFoodWord(query: readonly string[], name: readonly string[]): boolean {
+  const food = (tokens: readonly string[]) => tokens.filter((t) => !PREPARATION_FORMS[t]);
+  const nameFood = food(name);
+  return food(query).some((q) => nameFood.some((t) => matches(q, t)));
+}
+
 export const PREPARATION_BONUS = 0.1;
 export const PREPARATION_PENALTY = 0.2;
 

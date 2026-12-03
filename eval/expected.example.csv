@@ -1,0 +1,7 @@
+# Copie para eval/expected.csv. Uma linha por item; kcal pela TACO (número ou nome) ou direto.
+foto;alimento;gramas;taco;kcal
+prato-feito-1.jpg;Arroz branco cozido;150;3;
+prato-feito-1.jpg;Feijão carioca cozido;100;Feijão, carioca, cozido;
+prato-feito-1.jpg;Bife de contra-filé grelhado;120;346;
+cafe-1.jpg;Pão francês;50;53;
+cafe-1.jpg;Barra de cereal (pelo rótulo);25;;98

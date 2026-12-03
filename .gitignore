@@ -51,5 +51,6 @@ example
 coverage/
 # fotos de avaliação do scanner (PLANO §7.11) — pessoais, fora do git
 eval/photos/
+eval/results/
 # arquivos brutos baixados (TACO etc.)
 data/raw/
