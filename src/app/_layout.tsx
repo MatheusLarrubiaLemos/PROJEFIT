@@ -114,6 +114,10 @@ function RootStack() {
             options={{ presentation: 'modal', title: t.progress.newTitle }}
           />
           <Stack.Screen name="progresso/pesagem/[id]" options={{ title: t.progress.editTitle }} />
+          <Stack.Screen
+            name="nutrientes/[code]"
+            options={{ title: t.nutrientsScreen.detailTitle }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!hasProfile}>
           <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />

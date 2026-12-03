@@ -6,6 +6,7 @@ import {
   formatIsoDate,
   isValidIsoDate,
   parseIsoDate,
+  stepDate,
 } from '../age';
 import {
   assertNonNegative,
@@ -35,6 +36,17 @@ describe('age', () => {
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
     expect(daysBetween('2026-01-01', '2026-12-31')).toBe(364);
     expect(daysBetween('2026-01-10', '2026-01-03')).toBe(-7);
+  });
+
+  it('stepDate: anda de 7 em 7, mas para em hoje quando o passo cruza (§8.7)', () => {
+    const today = '2026-12-03';
+    expect(stepDate('2026-11-20', 7, today)).toBe('2026-11-27');
+    expect(stepDate('2026-11-30', 7, today)).toBe(today);
+    expect(stepDate(today, 7, today)).toBe('2026-12-10');
+    expect(stepDate(today, -7, today)).toBe('2026-11-26');
+    expect(stepDate('2026-12-08', -7, today)).toBe(today);
+    expect(stepDate('2026-12-02', 1, today)).toBe(today);
+    expect(stepDate('2026-12-04', -1, today)).toBe(today);
   });
 
   it('idade em anos completos', () => {

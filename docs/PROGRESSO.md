@@ -399,3 +399,73 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
 - O leitor de código na web baixa o WASM do zxing de uma CDN que esta sessão não alcança. Na conferência ele foi servido do `node_modules`. No Android o leitor é nativo.
 - Sem o e-mail de contato (D-003), o app se identifica ao OFF só como `ProjeFit/<versão>`.
 - "Meus alimentos" e "Criar alimento" fora do scanner ficam para a Fase 9 (reaproveitando o mesmo formulário).
+
+## Fase 8 — Nutrientes e relatórios ✅ (03/12/2026)
+
+**Feito**
+
+- **Relatório em `src/core/nutrient-report.ts`** (100% de cobertura): para o dia ou a semana, cada nutriente do catálogo com o valor (média por dia com registro na semana), a meta ou o limite e de onde vem (plano, OMS, RDA ou AI), o UL com o escopo, a %, o estado e a cobertura. Também "quem mais contribuiu" e os alimentos sem o dado.
+- **Aba Nutrientes (§8.7):**
+  - **Dia ou semana.** Na semana, os 7 dias até a data escolhida, com quantos dias entraram na média. As setas andam 7 dias e param em hoje (D-101).
+  - **Rosca comparativa:** o anel de fora mostra o consumido e o de dentro, a meta. Legenda "Proteína 15/159 g · 18% (meta 25%)" (D-107).
+  - **Tabela por grupo** (energia e macros, gorduras, minerais, vitaminas, outros). Cada linha tem "consumido de meta", a barra de % com marcador em 100%, o estado com ícone e texto, a % e "dados parciais (X%)" quando falta dado (D-100, D-104, D-108).
+  - **Alerta no topo** quando algo passa do limite superior (UL), respeitando o escopo: o da vitamina A é comparado com o retinol; os da vitamina E, niacina, folato e magnésio não alertam (D-102).
+  - **Avisos:** cobertura de dados; sem metas antes da primeira pesagem; dia ou semana vazios, com atalho para o diário; o aviso de que o app não substitui nutricionista ou médico.
+- **Detalhe por nutriente** (toque na linha):
+  - o valor no período, a barra e o estado;
+  - as referências: meta e fonte, UL e escopo, sal equivalente, AI e CDRR do sódio, OMS para potássio e fibra, notas da niacina e dos açúcares (D-103);
+  - a cobertura e "quem mais contribuiu", com quantidade e fatia;
+  - os alimentos sem o dado, à parte (D-105).
+- **Pronto da fase, conferido nos testes:** um dia com alimentos da TACO (arroz 150 g, feijão 100 g, ovo 50 g), com as contas à mão no cabeçalho do teste.
+  - **Somas iguais:** 341 kcal, ferro 2,2 mg, cálcio 57,5 mg, potássio 347 mg, sódio 76,5 mg, retinol 16 µg, colesterol 198,5 mg.
+  - **Vitamina D:** "Sem dados" (a TACO não traz).
+  - **Vitamina C:** "dados parciais (22%)" (só o feijão traz: 76 de 341 kcal).
+  - **Fígado grelhado:** alerta de UL para retinol (14.574 µg) e cobre (12,58 mg). A vitamina A (RAE) e a niacina não alertam.
+- **Testes:** 515 (60 suítes), `src/core` com **100%**. Núcleo com 19 casos do relatório. Telas com 14 cenários:
+  - dia montado à mão;
+  - quem contribuiu;
+  - sem dados e parciais;
+  - referências do sódio;
+  - UL com escopo;
+  - semana com média e alerta;
+  - setas da semana;
+  - estados vazios;
+  - sem metas;
+  - quantidades pequenas.
+- **Conferido na web** (360 dp, claro e escuro), lançando os alimentos pelo diário de verdade:
+  - dia;
+  - as cinco seções;
+  - detalhes de ferro, vitamina C, sódio e retinol;
+  - alerta de UL com o fígado;
+  - semana e semana vazia.
+
+  Ajustes vistos: um título no cartão de referências e "<1%" no lugar de "0%" para quem contribuiu pouco.
+
+- **Revisão independente** (`/code-review`): 8 achados; 7 corrigidos, 1 mantido por decisão.
+  - Na semana, ▶ não voltava à semana de hoje depois de escolher um dia no calendário.
+  - Quantidade pequena aparecia como "0 mg".
+  - O cartão de referências podia aparecer vazio.
+  - O aviso de cobertura sumia sem metas.
+  - Um alimento podia aparecer entre quem contribuiu e entre os sem dado.
+  - O leitor de tela dizia "Diário de …" no seletor de data.
+  - O aviso médico tinha sumido da aba.
+  - Mantido: semanas antigas usam as metas do plano atual, como o diário (D-106).
+
+**Como testar**
+
+- `npm run check`.
+- Rodar o app:
+
+  ```bash
+  npx expo start
+  ```
+
+  - Lance arroz, feijão e ovo no diário e abra a aba **Nutrientes**. Toque em "Ferro" para ver quem mais contribuiu.
+  - Lance 100 g de "fígado grelhado" e veja o alerta de UL.
+  - Troque para **Semana** e ande com as setas.
+  - Também dá para gerar 60 dias de exemplo (Perfil → "Desenvolvimento").
+
+**Pendências / observações**
+
+- Conferir a tela num Android de verdade (Expo Go) junto com os outros testes no celular (`docs/JUNTOS.md`).
+- O app não guarda o histórico das metas: uma semana antiga é comparada com o plano de hoje (D-106).

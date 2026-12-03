@@ -65,6 +65,17 @@ export function addDays(date: IsoDate, days: number): IsoDate {
 }
 
 /**
+ * Anda `days` a partir de `date`, mas para em `anchor` se o passo o cruzar. Com passo de 1 dia nunca
+ * cruza; com 7 (semana em Nutrientes, §8.7), as setas sempre voltam à semana que termina hoje,
+ * mesmo depois de escolher um dia no calendário.
+ */
+export function stepDate(date: IsoDate, days: number, anchor: IsoDate): IsoDate {
+  const next = addDays(date, days);
+  const crosses = (date < anchor && next > anchor) || (date > anchor && next < anchor);
+  return crosses ? anchor : next;
+}
+
+/**
  * Idade em anos completos na data `onDate`.
  * Nascidos em 29/02 completam ano em 01/03 nos anos não bissextos.
  */

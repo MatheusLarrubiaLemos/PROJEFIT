@@ -288,3 +288,45 @@ Registro das decisões tomadas durante a execução do PLANO.md (regra §1.6). M
   - **Abas novas:** "Código de barras" e "Rótulo" deixam de mostrar "Chega numa próxima versão" (D-090).
   - **Sem câmera:** a aba do código oferece "Digitar" e "À mão"; a do rótulo, "Galeria" e "À mão". Os textos de permissão ficaram genéricos ("use as opções abaixo").
   - **Botões:** texto longo quebra a linha centralizado (visto na web, em 360 dp).
+
+## Fase 8 — Nutrientes e relatórios (03/12/2026)
+
+- **D-100 — Estado de cada nutriente** (§8.7). Sempre ícone + texto, nunca só a cor.
+  - **Meta mínima** (proteína, fibra, vitaminas e minerais com RDA/AI): "Abaixo da meta" ou "Meta atingida".
+  - **Limite máximo** (saturada, trans, açúcares adicionados, sódio): "Dentro do limite" ou "Acima do limite".
+  - **Meta aproximada** (energia, carboidrato, gordura): "Dentro da meta" até a meta, "Acima da meta" depois dela. O PLANO não define uma faixa de tolerância, e o app não inventa uma.
+  - **Limite superior (UL)** vem antes de tudo: "Acima do limite superior (UL)", em laranja, com alerta no topo da tela.
+  - Nutriente sem nenhum dado: "Sem dados", sem estado. Sem meta nem limite: "Informativo".
+- **D-101 — Semana.** Os 7 dias que terminam na data escolhida, com a **média por dia com registro** (a mesma regra da pizza da semana, D-076): dias sem nada não puxam a média para baixo. O texto diz quantos dias entraram.
+  - As setas andam 7 dias e **param em hoje** quando o passo o cruzaria. Assim, depois de escolher um dia no calendário, ▶ sempre volta à semana que termina hoje.
+  - Semanas futuras são permitidas, como os dias futuros do diário (D-067).
+  - O leitor de tela diz "Nutrientes da semana de … a …"; no modo dia, "Nutrientes de …".
+- **D-102 — Limite superior (UL) pelo escopo** (§5.5).
+  - **Alerta pelo diário:** só os UL que valem para o total ingerido (vitaminas C, D e B6, colina, cálcio, fósforo, ferro, zinco, cobre, manganês, selênio e iodo) e o da vitamina A.
+  - **Vitamina A:** o UL vale só para a vitamina A pré-formada. Por isso é comparado com a linha do **retinol**, que não tem meta: a barra e a % são do UL ("486% do UL"). A linha da vitamina A (RAE) mostra a meta e, no detalhe, explica para onde foi o UL.
+  - **Vitamina E, niacina, folato e magnésio:** o UL vale só para suplementos, a forma sintética, o ácido fólico ou o magnésio de remédios. Aparece no detalhe, com essa explicação, e não gera alerta.
+- **D-103 — Referências do detalhe.** Os números vêm de `src/core` (`ExtraReference`); os textos em `src/i18n` não têm números de nutrição.
+  - **Sódio:** o limite da OMS (2.000 mg), o sal equivalente (× 2,5), a AI do IOM (1.500 mg) e a CDRR (2.300 mg).
+  - **Potássio:** a recomendação mínima da OMS (3.510 mg).
+  - **Fibra:** a recomendação mínima da OMS (25 g). A meta é a maior entre ela e a AI do IOM.
+  - **Notas fixas:**
+    - niacina: a TACO traz a pré-formada; a DRI é em equivalentes de niacina;
+    - açúcares adicionados: o limite da OMS é para açúcares livres.
+- **D-104 — Cobertura de dados** (§6.1). Calculada pela energia: a fração das kcal do período que vem de alimentos com o dado.
+  - A linha mostra "dados parciais (X%)" quando parte dos alimentos não tem o nutriente, e "Sem dados" quando nenhum tem. Exemplo: a TACO não tem vitaminas D, E, K e B12, folato nem açúcares.
+  - Um aviso no topo explica a soma parcial quando algum nutriente com meta ou limite estiver parcial ou sem dados. Ele aparece também sem metas calculadas, por exemplo antes da primeira pesagem.
+- **D-105 — "Quem mais contribuiu"** (§8.7).
+  - **Chave do alimento:** a mesma da pizza de alimentos (`foodKeyOf`: o id do alimento, ou o nome na adição rápida). Todas as vezes em que o alimento aparece no período são somadas. Na semana, o valor é por dia com registro.
+  - **Ordem:** quem somou mais primeiro; empates em ordem alfabética. Valores zero ficam de fora.
+  - **Fatia:** a do total do período. Um valor que não é zero, mas arredondaria para zero, aparece como "<1%" e "<1 mg" (o leitor de tela diz "menos de 1%").
+  - **Sem esse dado:** os alimentos sem o nutriente aparecem à parte ("não entram na soma"). Um alimento com o dado em algum registro (cada registro guarda a sua cópia dos valores, D-037) aparece só entre quem contribuiu.
+- **D-106 — Metas em qualquer período:** as do **plano atual** (perfil, idade de hoje e último peso), como no diário. O app não guarda o histórico das metas. Uma semana antiga é comparada com o plano de agora; a revisão apontou isso e foi mantido.
+- **D-107 — Rosca comparativa** (§9, MacroDonut `compare`).
+  - **Anéis:** o de fora mostra as kcal consumidas de cada macro; o de dentro, as kcal das metas (P/C/G). O álcool entra no anel de fora só quando há.
+  - **Legenda:** "Proteína 15/159 g · 18% (meta 25%)". No centro, as kcal (na semana, "kcal/dia").
+- **D-108 — Barra de % (`NutrientBar`).**
+  - **Escala:** até 150%, com o marcador de 100% sempre na mesma posição.
+  - **Limites:** a área depois de 100% fica levemente laranja, e o que passar da meta ou do limite é desenhado em laranja.
+  - **Leitor de tela:** a barra fica escondida, porque a linha já diz valor, %, estado e cobertura numa frase.
+  - **Detalhe:** abre em `/nutrientes/[code]?date&period` como tela comum.
+  - O componente "Em construção" saiu do código, porque Nutrientes era a última aba provisória.

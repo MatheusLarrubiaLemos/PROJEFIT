@@ -54,6 +54,11 @@ export interface DaySummary extends TotalsWithCoverage {
 
 const kcalOf = (n: NutrientMap): number => n.energy_kcal ?? 0;
 
+/** Chave de um alimento no dia: o `foodId`, ou o nome (minúsculo) na adição rápida. */
+export function foodKeyOf(item: Pick<DiaryItem, 'foodId' | 'name'>): string {
+  return item.foodId ?? `name:${item.name.trim().toLowerCase()}`;
+}
+
 export function summarizeDay(items: readonly DiaryItem[]): DaySummary {
   const { totals, coverage } = totalsWithCoverage(items.map((i) => i.nutrients));
 
@@ -66,7 +71,7 @@ export function summarizeDay(items: readonly DiaryItem[]): DaySummary {
 
   const byFood = new Map<string, FoodShare>();
   for (const item of items) {
-    const key = item.foodId ?? `name:${item.name.trim().toLowerCase()}`;
+    const key = foodKeyOf(item);
     const share = byFood.get(key);
     if (share) share.kcal += kcalOf(item.nutrients);
     else byFood.set(key, { key, name: item.name, kcal: kcalOf(item.nutrients) });

@@ -7,7 +7,9 @@ das bases de alimentos e as conferências feitas.
 ## Referências científicas (PLANO §15)
 
 - OMS — classificação do IMC em adultos (TRS 894) e circunferência da cintura (consulta de especialistas, 2008).
-- OMS — Healthy diet (fact sheet) e diretrizes de gorduras e carboidratos (2023): açúcares livres, gordura saturada, trans, sódio.
+- OMS — Healthy diet (fact sheet) e diretrizes de gorduras e carboidratos (2023): açúcares livres, gordura saturada, trans, sódio e fibra (≥ 25 g/dia).
+- OMS — Guideline: Potassium intake for adults and children (2012): ≥ 90 mmol/dia (3.510 mg),
+  referência informativa no detalhe do potássio (Fase 8; a meta é a AI do IOM, §5.4).
 - National Academies (2023) — Dietary Reference Intakes for Energy (equações de EER).
 - Health Canada — tabelas oficiais de DRIs (vitaminas e elementos) e equações de EER.
 - IOM — DRIs de macronutrientes (AMDR, fibra) e de água/eletrólitos.

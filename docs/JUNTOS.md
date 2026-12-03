@@ -40,6 +40,10 @@ com a chave no `.env`) ou com o APK, depois da Fase 10.
 - [ ] **Rótulo (Fase 7, precisa da chave):** a foto da tabela nutricional de um produto gera um
       alimento com os mesmos valores impressos. Vale testar com um produto que o código de barras
       não encontrou: depois de salvo, o mesmo código passa a abrir esse alimento.
+- [ ] **Nutrientes (Fase 8, sem chave):** lance um almoço comum (por exemplo arroz, feijão e ovo) e
+      abra a aba Nutrientes. Confira se as linhas e o "quem mais contribuiu" fazem sentido, se a
+      tela cabe bem no seu celular e se 100 g de fígado mostram o alerta de limite superior (UL).
+      Teste também a visão da semana.
 - [ ] **Roteiro de aceitação completo** (`docs/QA.md`, 11 passos), com o APK instalado.
 
 ## 3. Publicar a API e gerar o APK (Fase 10)
@@ -62,6 +66,12 @@ com a chave no `.env`) ou com o APK, depois da Fase 10.
 - [ ] **D-014 — Proteína e gordura aos 18 anos.** A tabela oficial de 4–18 anos tem faixas um pouco
       diferentes das de adulto (proteína 10–30%, gordura 25–35%). Hoje o app usa a de adulto para
       todos. Só muda os avisos do preset "personalizado" para quem tem 18 anos.
+- [ ] **D-100 — Faixa de "dentro da meta".** Hoje calorias, carboidrato e gordura ficam "Dentro da
+      meta" até a meta e "Acima da meta" depois dela, sem tolerância, porque o plano não define uma.
+      Se quiser uma faixa (por exemplo, até 10% acima ainda conta como dentro), me diga o valor.
+- [ ] **D-106 — Metas de semanas antigas.** Hoje uma semana antiga é comparada com o plano atual,
+      como no diário. Se preferir as metas da época (peso e idade daquele dia), eu passo a guardar o
+      histórico das metas.
 - [ ] **D-015 — Meta de água aos 18 anos.** Hoje 3.000 mL (homens) e 2.200 mL (mulheres) para
       todos. A alternativa seria 2.600/1.800 mL aos 18 anos. A meta é ajustável no app de qualquer
       jeito.

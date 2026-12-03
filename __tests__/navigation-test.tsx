@@ -63,10 +63,12 @@ describe('navegação principal (PLANO §8.1)', () => {
     expect(screen.getByTestId('weight-card')).toBeTruthy();
   });
 
-  it('abre a aba /nutrientes', async () => {
+  it('abre a aba /nutrientes (dia ou semana; sem registro, o atalho para o diário)', async () => {
     await renderRouter('./src/app', { initialUrl: '/nutrientes' });
     expect(screen).toHavePathname('/nutrientes');
-    expect(screen.getAllByText(t.placeholders.nutrients).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('nutrients-screen')).toBeTruthy();
+    expect(screen.getByTestId('nutrients-period')).toBeTruthy();
+    expect(screen.getByTestId('nutrients-empty')).toBeTruthy();
   });
 
   it('abre o Perfil com os dados, o IMC e as metas', async () => {

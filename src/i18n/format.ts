@@ -24,6 +24,13 @@ export function formatNumber(value: number, decimals = 0): string {
   return formatter(decimals).format(roundTo(value, decimals));
 }
 
+/** Até `maxDecimals` casas, sem zeros à direita ("0,9", "1,25", "8"). */
+export function formatNumberTrim(value: number, maxDecimals: number): string {
+  return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: maxDecimals }).format(
+    roundTo(value, maxDecimals),
+  );
+}
+
 export const formatKg = (kg: number, decimals = 1) => `${formatNumber(kg, decimals)} kg`;
 export const formatKcal = (kcal: number) => `${formatNumber(kcal, 0)} kcal`;
 export const formatGrams = (g: number, decimals = 0) => `${formatNumber(g, decimals)} g`;

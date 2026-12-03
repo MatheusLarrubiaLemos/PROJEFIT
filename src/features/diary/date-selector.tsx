@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { addDays } from '@/core/age';
+import { stepDate } from '@/core/age';
 import type { IsoDate } from '@/core/types';
 import { formatDayLabel, formatLongDate } from '@/i18n/format';
 import { t } from '@/i18n';
@@ -10,24 +10,36 @@ import { CalendarModal } from '@/ui/components/calendar-modal';
 import { useTheme } from '@/ui/hooks/use-theme';
 import { fontSize, minTouchTarget, spacing } from '@/ui/theme';
 
-/** ◀ Hoje ▶ + calendário (§8.3). */
+/**
+ * ◀ Hoje ▶ + calendário (§8.3). `step` 7 anda de semana em semana (Nutrientes, §8.7); o passo para
+ * em hoje quando o cruzaria. `dateA11y` diz ao leitor de tela o que a data representa.
+ */
 export function DateSelector({
   date,
   today,
   onChange,
+  step = 1,
+  previousLabel = t.diary.previousDay,
+  nextLabel = t.diary.nextDay,
+  dateA11y = t.diary.dayA11y,
 }: {
   date: IsoDate;
   today: IsoDate;
   onChange: (date: IsoDate) => void;
+  step?: number;
+  previousLabel?: string;
+  nextLabel?: string;
+  /** Recebe a data por extenso ("3 de dezembro de 2026"). */
+  dateA11y?: (longDate: string) => string;
 }) {
   const colors = useTheme();
   const [calendarOpen, setCalendarOpen] = useState(false);
   return (
     <View style={styles.row}>
       <Pressable
-        onPress={() => onChange(addDays(date, -1))}
+        onPress={() => onChange(stepDate(date, -step, today))}
         accessibilityRole="button"
-        accessibilityLabel={t.diary.previousDay}
+        accessibilityLabel={previousLabel}
         style={styles.arrow}
         testID="day-previous">
         <MaterialCommunityIcons name="chevron-left" size={30} color={colors.text} />
@@ -35,7 +47,7 @@ export function DateSelector({
       <Pressable
         onPress={() => setCalendarOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${t.diary.dayA11y(formatLongDate(date))}. ${t.diary.openCalendar}`}
+        accessibilityLabel={`${dateA11y(formatLongDate(date))}. ${t.diary.openCalendar}`}
         style={styles.label}
         testID="day-label">
         <MaterialCommunityIcons name="calendar-month-outline" size={20} color={colors.primary} />
@@ -44,9 +56,9 @@ export function DateSelector({
         </Text>
       </Pressable>
       <Pressable
-        onPress={() => onChange(addDays(date, 1))}
+        onPress={() => onChange(stepDate(date, step, today))}
         accessibilityRole="button"
-        accessibilityLabel={t.diary.nextDay}
+        accessibilityLabel={nextLabel}
         style={styles.arrow}
         testID="day-next">
         <MaterialCommunityIcons name="chevron-right" size={30} color={colors.text} />

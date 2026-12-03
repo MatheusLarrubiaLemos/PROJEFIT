@@ -7,6 +7,7 @@ import {
   formatKg,
   formatLongDate,
   formatNumber,
+  formatNumberTrim,
   formatPct,
   formatShortDate,
   isoToBrDate,
@@ -19,6 +20,10 @@ describe('formatação pt-BR', () => {
     expect(formatNumber(2550)).toBe('2.550');
     expect(formatNumber(27.7778, 1)).toBe('27,8');
     expect(formatNumber(0.4639, 2)).toBe('0,46');
+    expect(formatNumberTrim(0.9, 2)).toBe('0,9');
+    expect(formatNumberTrim(1.254, 2)).toBe('1,25');
+    expect(formatNumberTrim(3400, 0)).toBe('3.400');
+    expect(formatNumberTrim(8, 1)).toBe('8');
     expect(formatNumber(63.75, 1)).toBe('63,8');
     expect(formatNumber(2.8333, 2)).toBe('2,83');
     expect(formatKg(59.94)).toBe('59,9 kg');

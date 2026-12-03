@@ -134,15 +134,6 @@ export const ptBR = {
     label: 'Abrir scanner',
     hint: 'Fotografar o prato, ler um código de barras ou um rótulo',
   },
-  placeholders: {
-    comingSoon: 'Em construção',
-    today:
-      'Seu diário do dia: calorias, a pizza de macros e as refeições (café da manhã, almoço, jantar e lanches).',
-    progress: 'Seu peso ao longo do tempo, com tendência, meta, IMC e previsão.',
-    nutrients: 'Todos os nutrientes do dia e da semana, com a porcentagem das metas.',
-    profile: 'Seus dados, metas, preferências e a tela de fontes e metodologia.',
-    scanner: 'Aqui ficará a câmera: Prato (IA), Código de barras e Rótulo.',
-  },
   disclaimer:
     'As recomendações são estimativas baseadas em referências populacionais e não substituem nutricionista ou médico.',
   common: {
@@ -574,6 +565,111 @@ export const ptBR = {
       waist: 'Informe a cintura em cm (de 40 a 250) ou deixe em branco.',
       note: 'Use até 200 caracteres.',
     },
+  },
+  // Nutrientes (§8.7)
+  nutrientsScreen: {
+    periods: { day: 'Dia', week: 'Semana' },
+    periodsA11y: 'Período',
+    weekRange: (from: string, to: string) => `${from} a ${to}`,
+    loggedDays: (n: number) => plural(n, 'dia com registro', 'dias com registro'),
+    weekNote: 'Média por dia com registro: dias sem nada não puxam a média para baixo.',
+    previousWeek: 'Semana anterior',
+    nextWeek: 'Próxima semana',
+    dayA11y: (date: string) => `Nutrientes de ${date}`,
+    weekA11y: (from: string, to: string) => `Nutrientes da semana de ${from} a ${to}`,
+    emptyDay: 'Nada registrado neste dia.',
+    emptyWeek: 'Nada registrado nestes 7 dias.',
+    openDiary: 'Abrir o diário',
+    noTargets: 'Registre seu peso para ver as metas de cada nutriente.',
+    compareTitle: 'Macros: consumido × meta',
+    compareHint: 'Anel de fora: consumido. Anel de dentro: meta.',
+    compareLegend: (consumed: string, goal: string, pct: string, goalPct: string) =>
+      `${consumed}/${goal} g · ${pct} (meta ${goalPct})`,
+    compareLegendNoGoal: (consumed: string, pct: string) => `${consumed} g · ${pct}`,
+    compareA11y: (consumed: string, goal: string) =>
+      `Energia dos macros. Consumido: ${consumed}. Meta: ${goal}.`,
+    kcalPerDay: 'kcal/dia',
+    sections: {
+      macro: 'Energia e macronutrientes',
+      fat_detail: 'Gorduras',
+      mineral: 'Minerais',
+      vitamin: 'Vitaminas',
+      other: 'Outros',
+    },
+    status: {
+      below: 'Abaixo da meta',
+      reached: 'Meta atingida',
+      withinGoal: 'Dentro da meta',
+      withinLimit: 'Dentro do limite',
+      withinUl: 'Abaixo do limite superior (UL)',
+      aboveGoal: 'Acima da meta',
+      aboveLimit: 'Acima do limite',
+      aboveUl: 'Acima do limite superior (UL)',
+    },
+    noData: 'Sem dados',
+    info: 'Informativo',
+    partial: (pct: string) => `dados parciais (${pct})`,
+    valueOf: (value: string, goal: string) => `${value} de ${goal}`,
+    pctOfGoal: (pct: string) => `${pct} da meta`,
+    pctOfLimit: (pct: string) => `${pct} do limite`,
+    pctOfUl: (pct: string) => `${pct} do UL`,
+    coverageNote:
+      'Nem todo alimento traz todos os nutrientes (a TACO, por exemplo, não tem vitamina D). Os totais somam só o que é conhecido, e cada linha avisa quando os dados são parciais.',
+    ulAlert: (names: string) =>
+      `Acima do limite superior (UL): ${names}. Toque no nutriente para ver de onde veio.`,
+    rowHint: 'Mostra os alimentos que mais contribuíram',
+    // detalhe
+    detailTitle: 'Nutriente',
+    consumedDay: 'No dia',
+    consumedWeek: 'Média por dia com registro',
+    goalSources: {
+      calories: 'Meta de calorias do seu plano',
+      macros: 'Meta do seu plano de macros',
+      fiber: 'Meta de fibra: o maior valor entre a da OMS e a AI do IOM',
+      who: 'Limite da OMS',
+      rda: 'Meta: RDA (ingestão diária recomendada)',
+      ai: 'Meta: AI (ingestão adequada)',
+    },
+    referencesTitle: 'Referências',
+    goalLine: (label: string, value: string) => `${label}: ${value}`,
+    ulLine: (value: string) => `Limite superior (UL): ${value}`,
+    ulScopes: {
+      supplements_only: (value: string) =>
+        `O limite superior (UL), ${value}, vale só para suplementos e formas sintéticas. Não há alerta pelo diário.`,
+      synthetic_only: (value: string) =>
+        `O limite superior (UL), ${value}, vale só para a forma sintética (suplementos e alimentos fortificados). Não há alerta pelo diário.`,
+      folic_acid_only: (value: string) =>
+        `O limite superior (UL), ${value}, vale só para o ácido fólico (suplementos e alimentos fortificados). Não há alerta pelo diário.`,
+      pharmacological_only: (value: string) =>
+        `O limite superior (UL), ${value}, vale só para o magnésio de suplementos e remédios, não para o dos alimentos. Não há alerta pelo diário.`,
+      preformed_retinol: (value: string) =>
+        `O limite superior (UL), ${value}, vale só para a vitamina A pré-formada: o alerta usa o retinol.`,
+      total: (value: string) => `Limite superior (UL): ${value}.`,
+    },
+    notes: {
+      niacin:
+        'A TACO traz a niacina pré-formada; a meta (DRI) é em equivalentes de niacina, que incluem a formada a partir do triptofano. Por isso a % pode ficar abaixo do real.',
+      addedSugars:
+        'O limite da OMS é para açúcares livres. O app compara os açúcares adicionados dos rótulos, a aproximação usual; a TACO não traz açúcares.',
+    },
+    references: {
+      salt_g: (salt: string) => `O limite equivale a ${salt} de sal.`,
+      dri_ai: (value: string) =>
+        `AI (ingestão adequada) do IOM: ${value}. O app usa o limite da OMS, que é mais alto.`,
+      cdrr: (value: string) => `CDRR (redução do risco de doenças crônicas): ${value}.`,
+      who_min: (value: string) => `A OMS recomenda pelo menos ${value} por dia.`,
+      who_fiber: (value: string) => `OMS: pelo menos ${value} por dia.`,
+    },
+    coverageLine: (pct: string) => `Cobertura dos dados: ${pct} das calorias`,
+    contributorsTitle: 'Quem mais contribuiu',
+    contributorsTitleWeek: 'Quem mais contribuiu (média por dia)',
+    contributorsEmpty: 'Nenhum alimento somou esse nutriente.',
+    contributorA11y: (name: string, amount: string, share: string) =>
+      `${name}: ${amount}, ${share} do total`,
+    /** Fatia que arredondaria para 0%, mas não é zero. */
+    shareUnderOne: '<1%',
+    shareUnderOneSpoken: 'menos de 1%',
+    missingTitle: 'Sem esse dado (não entram na soma)',
   },
   reminders: {
     title: 'Lembretes',
