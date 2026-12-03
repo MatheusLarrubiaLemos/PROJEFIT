@@ -11,7 +11,7 @@ import { addScan } from '@/db/repositories/scans';
 import { getSetting, setSetting } from '@/db/repositories/settings';
 import type { LogEntry, ScanRow } from '@/db/schema';
 import type { AppDb } from '@/db/types';
-import type { AnalyzeResponse } from '@/server/contract';
+import type { AnalyzeResponse, LabelResponse } from '@/server/contract';
 
 import { itemNutrients, servingLabelFor, type ReviewItem } from './review';
 
@@ -26,7 +26,7 @@ export function getDeviceId(db: AppDb): string {
   return id;
 }
 
-export type ScanMode = 'photo' | 'text';
+export type ScanMode = 'photo' | 'text' | 'label';
 
 /** Análise que voltou do servidor: custo e tokens ficam registrados mesmo sem salvar a refeição. */
 export function recordScanResult(
@@ -44,6 +44,21 @@ export function recordScanResult(
     outputTokens: response.usage.outputTokens,
     costUsd: response.usage.costUsd,
     status: response.isFood ? 'ok' : 'not_food',
+    error: null,
+  });
+}
+
+/** Leitura de rótulo (§7.9): custo registrado; ilegível conta como "nada aproveitável". */
+export function recordLabelScan(db: AppDb, response: LabelResponse, latencyMs: number): ScanRow {
+  return addScan(db, {
+    id: response.scanId,
+    mode: 'label',
+    model: response.model,
+    latencyMs,
+    inputTokens: response.usage.inputTokens,
+    outputTokens: response.usage.outputTokens,
+    costUsd: response.usage.costUsd,
+    status: response.label.legible ? 'ok' : 'not_food',
     error: null,
   });
 }

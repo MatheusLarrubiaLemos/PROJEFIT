@@ -1,0 +1,67 @@
+# O que precisamos fazer juntos
+
+Tudo o que depende de você (uma conta, uma chave, o celular, uma decisão). O resto eu sigo fazendo
+sozinho e marco aqui quando algo novo entrar na lista. Atualizado em 03/12/2026.
+
+**Nunca cole chaves ou senhas no chat.** Elas vão nas configurações do ambiente ou no `.env` do seu
+PC, que fica fora do git.
+
+## 1. Destravar a IA do scanner (Fase 6, e o rótulo da Fase 7)
+
+- [ ] **Chave da Anthropic.** Sem ela nenhuma análise de foto, texto ou rótulo funciona de verdade.
+  1. Crie a chave no console da Claude Platform.
+  2. **Configure um limite de gastos mensal** no mesmo console. É a proteção real contra uso
+     indevido (PLANO §7.10). Cada foto custa ~US$ 0,01–0,02 com o Sonnet.
+  3. Onde colocar:
+     - aqui na nuvem: configurações do ambiente "PROJEFIT" → segredo de rede para o host
+       `api.anthropic.com`, cabeçalho `x-api-key`;
+     - no seu PC: no `.env`, `ANTHROPIC_API_KEY=...` (modelo em `.env.example`);
+     - na API publicada (Fase 10): com `eas env:create`, na hora do deploy (seção 3).
+- [ ] **10 ou mais fotos das suas refeições, com as gramas de cada item**, para comparar o Sonnet
+      com o Haiku (`npm run eval:scan`; passo a passo em `eval/README.md`).
+- [ ] **Escolher o modelo padrão do scanner** depois dessa comparação (precisão × custo × tempo).
+- [ ] (Opcional) **Chave grátis da USDA** em api.data.gov. Sem ela o servidor usa a `DEMO_KEY`, que
+      tem limite baixo. Vai em `USDA_API_KEY`, também só no servidor.
+
+## 2. Testes no seu celular (Android, Expo Go)
+
+O celular não alcança o servidor desta sessão na nuvem. Os testes rodam no seu PC (`npx expo start`
+com a chave no `.env`) ou com o APK, depois da Fase 10.
+
+- [ ] **Scanner (Fase 6):** foto de um prato feito (arroz, feijão, carne, salada) → 3 ou mais itens
+      com gramas plausíveis → ajustar e salvar → aparece no diário e na pizza; resposta em menos de
+      10 s.
+- [ ] **Lembrete de pesagem (Fase 5):** a notificação chega no horário e, tocada, abre "Registrar
+      peso".
+- [ ] **Código de barras (Fase 7):** um produto brasileiro da sua casa aparece com os valores por
+      100 g iguais aos da embalagem. **Não precisa da chave da Anthropic**, só de internet no
+      celular. Se algum valor não bater, anote o código de barras e a linha que divergiu: o app deixa
+      corrigir na hora ("Corrigir dados"), e eu confiro a conversão.
+- [ ] **Rótulo (Fase 7, precisa da chave):** a foto da tabela nutricional de um produto gera um
+      alimento com os mesmos valores impressos. Vale testar com um produto que o código de barras
+      não encontrou: depois de salvo, o mesmo código passa a abrir esse alimento.
+- [ ] **Roteiro de aceitação completo** (`docs/QA.md`, 11 passos), com o APK instalado.
+
+## 3. Publicar a API e gerar o APK (Fase 10)
+
+- [ ] **Conta Expo** (grátis, expo.dev). O APK e a API publicada saem pelo EAS, que exige login.
+      Dois caminhos:
+  - rodar os comandos no seu PC (`eas login`, depois os comandos que vou deixar prontos no
+    `README.md`); ou
+  - criar um _access token_ na conta Expo e salvá-lo como segredo do ambiente daqui (eu peço pelo
+    formulário seguro quando chegar a hora).
+- [ ] **Variáveis de produção** no EAS (ambiente `production`): `ANTHROPIC_API_KEY`, `APP_TOKEN`
+      (um valor aleatório; eu gero), `SCAN_MODEL`, `USDA_API_KEY` (opcional).
+- [ ] **Instalar o APK** pelo link ou QR code do EAS (permitir "fontes desconhecidas" no Android).
+
+## 4. Decisões suas (sem pressa; o app já funciona com o valor do plano)
+
+- [ ] **E-mail de contato do Open Food Facts** (D-003). O Open Food Facts pede um contato no
+      `User-Agent`. Até lá o app se identifica só como `ProjeFit/<versão>`. Vai em
+      `EXPO_PUBLIC_CONTACT_EMAIL` (fica dentro do app; use um e-mail que possa ser público).
+- [ ] **D-014 — Proteína e gordura aos 18 anos.** A tabela oficial de 4–18 anos tem faixas um pouco
+      diferentes das de adulto (proteína 10–30%, gordura 25–35%). Hoje o app usa a de adulto para
+      todos. Só muda os avisos do preset "personalizado" para quem tem 18 anos.
+- [ ] **D-015 — Meta de água aos 18 anos.** Hoje 3.000 mL (homens) e 2.200 mL (mulheres) para
+      todos. A alternativa seria 2.600/1.800 mL aos 18 anos. A meta é ajustável no app de qualquer
+      jeito.

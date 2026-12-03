@@ -341,11 +341,18 @@ describe('Fase 6 — câmera e texto', () => {
     expect(screen.getByTestId('scanner-gallery')).toBeTruthy();
   });
 
-  it('abas de código de barras e rótulo avisam que chegam depois', async () => {
+  it('abas: código de barras sem obturador ("Digitar"); rótulo com obturador e "À mão"', async () => {
     await renderRouter('./src/app', { initialUrl: '/scanner' });
     await settle();
+    expect(screen.getByText(t.scanner.hint)).toBeTruthy();
     await fireEvent.press(screen.getByText(t.scanner.modes.barcode));
-    expect(screen.getByTestId('scanner-soon')).toBeTruthy();
+    expect(screen.getByText(t.barcode.hint)).toBeTruthy();
+    expect(screen.queryByTestId('scanner-shutter')).toBeNull();
+    expect(screen.getByTestId('scanner-type-code')).toBeTruthy();
+    await fireEvent.press(screen.getByText(t.scanner.modes.label));
+    expect(screen.getByText(t.labelScan.hint)).toBeTruthy();
+    expect(screen.getByTestId('scanner-shutter')).toBeTruthy();
+    expect(screen.getByTestId('scanner-manual')).toBeTruthy();
   });
 
   it('Descrever: pede o texto, envia no modo texto e mostra a revisão', async () => {

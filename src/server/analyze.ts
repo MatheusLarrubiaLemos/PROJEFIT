@@ -3,21 +3,32 @@
  * chama o modelo; descarta itens fora das faixas (§7.4); casa cada item com a base; responde.
  * Nunca registra a imagem nem o texto do usuário em log: só metadados.
  */
+import { checkDeclaredEnergy } from '@/core/label';
 import { mealForTime } from '@/core/meals';
+import { AMOUNT_RANGE, GRAMS_PER_100_MAX, KCAL_PER_100_RANGE } from '@/core/ranges';
 import { t } from '@/i18n';
+import { formatNumber } from '@/i18n/format';
 
-import { analyzeMeal, createAnthropicClient, resolveScanModel, ScanError } from './claude';
-import type { ScanInput, ScanResult } from './claude';
+import {
+  analyzeMeal,
+  createAnthropicClient,
+  readLabel,
+  resolveScanModel,
+  ScanError,
+} from './claude';
+import type { ImageInput, LabelResult, ScanInput, ScanResult } from './claude';
 import {
   APP_TOKEN_HEADER,
   DEVICE_ID_HEADER,
   type AnalyzeErrorCode,
   type AnalyzeResponse,
+  type LabelExtraction,
+  type LabelResponse,
   type ScannedItem,
 } from './contract';
 import { serverUuid } from './ids';
 import { createTacoIndex, matchItem, type FoodMatch } from './matching';
-import { PROMPT_VERSION } from './prompts';
+import { LABEL_PROMPT_VERSION, PROMPT_VERSION } from './prompts';
 import { createRateLimiter, DEVICE_RULES, IP_RULES, type RateLimiter } from './rate-limit';
 import {
   AnalyzeRequestSchema,
@@ -27,11 +38,6 @@ import {
 } from './schemas';
 import { createUsdaSearch, type UsdaSearch } from './usda';
 
-/** Faixas aceitas (§7.4): quantidade em g/mL e energia por 100 g/mL. */
-export const AMOUNT_RANGE = { min: 1, max: 2000 } as const;
-export const KCAL_RANGE = { min: 0, max: 900 } as const;
-/** Proteína, carboidrato, gordura e fibra por 100 g não passam de 100 g. */
-const MACRO_MAX_PER_100 = 100;
 /** Um prato com mais itens que isso é quase certamente um erro de leitura. */
 export const MAX_ITEMS = 20;
 /** JSON com a imagem em base64 (4/3 do tamanho) mais folga para os outros campos. */
@@ -58,6 +64,8 @@ export interface AnalyzeDeps {
   appToken: string | undefined;
   /** `null` quando falta a chave da Anthropic. */
   scan: ((input: ScanInput) => Promise<ScanResult>) | null;
+  /** Leitura do rótulo (modo `label`); ausente ou `null` sem a chave da Anthropic. */
+  readLabel?: ((image: ImageInput) => Promise<LabelResult>) | null;
   searchUsda?: UsdaSearch;
   limiter: RateLimiter;
   tacoIndex: () => ReturnType<typeof createTacoIndex>;
@@ -108,8 +116,9 @@ export function isValidItem(item: AnalysisItem): boolean {
   return (
     item.name_pt.trim().length > 0 &&
     finiteIn(item.estimated_amount, AMOUNT_RANGE.min, AMOUNT_RANGE.max) &&
-    finiteIn(e.energy_kcal, KCAL_RANGE.min, KCAL_RANGE.max) &&
-    [e.protein_g, e.carbs_g, e.fat_g, e.fiber_g].every((v) => finiteIn(v, 0, MACRO_MAX_PER_100))
+    finiteIn(e.energy_kcal, KCAL_PER_100_RANGE.min, KCAL_PER_100_RANGE.max) &&
+    // proteína, carboidrato, gordura e fibra por 100 g
+    [e.protein_g, e.carbs_g, e.fat_g, e.fiber_g].every((v) => finiteIn(v, 0, GRAMS_PER_100_MAX))
   );
 }
 
@@ -137,6 +146,42 @@ const ref = (m: FoodMatch) => ({
   name: m.name,
   score: Math.round(m.score * 1000) / 1000,
 });
+
+/**
+ * Avisos da leitura do rótulo (§7.5): a conferência 4P + 4C + 9G ≈ kcal (±20%), feita com a regra
+ * do motor (src/core/label.ts). Rótulo ilegível não tem avisos: o app pede outra foto.
+ */
+export function labelWarnings(label: LabelExtraction): string[] {
+  if (!label.legible) return [];
+  const { energy_kcal, protein_g, carbs_g, fat_g } = label.per_100;
+  const check = checkDeclaredEnergy({ energy_kcal, protein_g, carbs_g, fat_g });
+  return check.ok
+    ? []
+    : [
+        t.barcode.energyMismatch(
+          formatNumber(check.declaredKcal, 0),
+          formatNumber(check.computedKcal, 0),
+        ),
+      ];
+}
+
+/** Erro do modelo → código da resposta (§7.2) e status HTTP. */
+function scanErrorCode(error: unknown): AnalyzeErrorCode {
+  if (!(error instanceof ScanError)) return 'ai_error';
+  switch (error.kind) {
+    case 'timeout':
+      return 'timeout';
+    case 'refusal':
+      return 'ai_refused';
+    case 'truncated':
+    case 'invalid_output':
+      return 'ai_invalid';
+    case 'busy':
+      return 'ai_busy';
+    default:
+      return 'ai_error';
+  }
+}
 
 export interface ProcessedScan {
   isFood: boolean;
@@ -247,15 +292,60 @@ export function createAnalyzeHandler(deps: AnalyzeDeps): (request: Request) => P
     const body = parsed.data;
     mode = body.mode;
 
-    let input: ScanInput;
-    if (body.mode === 'label') return fail(400, 'unsupported_mode');
-    if (body.mode === 'photo') {
+    let image: ImageInput | null = null;
+    if (body.mode === 'photo' || body.mode === 'label') {
       if (!body.image) return fail(400, 'invalid_request');
       const { data, mediaType } = body.image;
       if (!BASE64_PATTERN.test(data)) return fail(400, 'invalid_image');
       if (base64Bytes(data) > MAX_IMAGE_BYTES) return fail(413, 'too_large');
       if (!matchesMediaType(data, mediaType)) return fail(400, 'invalid_image');
-      input = { mode: 'photo', image: { data, mediaType } };
+      image = { data, mediaType };
+    }
+
+    const failFromModel = (error: unknown) => {
+      if (error instanceof ScanError && error.kind === 'auth') {
+        console.error('ANTHROPIC_API_KEY recusada pela API.');
+      }
+      const code = scanErrorCode(error);
+      return fail(code === 'timeout' ? 504 : 502, code);
+    };
+
+    if (body.mode === 'label' && image) {
+      const readLabelFn = deps.readLabel;
+      if (!readLabelFn) return fail(502, 'ai_not_configured');
+      scanId = newId();
+      let read: LabelResult;
+      try {
+        read = await readLabelFn(image);
+      } catch (error) {
+        return failFromModel(error);
+      }
+      const latencyMs = now() - started;
+      const response: LabelResponse = {
+        scanId,
+        label: read.label,
+        warnings: labelWarnings(read.label),
+        model: read.model,
+        promptVersion: LABEL_PROMPT_VERSION,
+        latencyMs,
+        usage: read.usage,
+      };
+      log({
+        scanId,
+        mode,
+        status: 200,
+        model: read.model,
+        latencyMs,
+        inputTokens: read.usage.inputTokens,
+        outputTokens: read.usage.outputTokens,
+        costUsd: read.usage.costUsd,
+      });
+      return Response.json(response);
+    }
+
+    let input: ScanInput;
+    if (image) {
+      input = { mode: 'photo', image };
     } else {
       const text = cleanDescription(body.text ?? '');
       if (!text) return fail(400, 'invalid_request');
@@ -269,21 +359,7 @@ export function createAnalyzeHandler(deps: AnalyzeDeps): (request: Request) => P
     try {
       result = await deps.scan(input);
     } catch (error) {
-      if (error instanceof ScanError) {
-        const code: AnalyzeErrorCode =
-          error.kind === 'timeout'
-            ? 'timeout'
-            : error.kind === 'refusal'
-              ? 'ai_refused'
-              : error.kind === 'truncated' || error.kind === 'invalid_output'
-                ? 'ai_invalid'
-                : error.kind === 'busy'
-                  ? 'ai_busy'
-                  : 'ai_error';
-        if (error.kind === 'auth') console.error('ANTHROPIC_API_KEY recusada pela API.');
-        return fail(code === 'timeout' ? 504 : 502, code);
-      }
-      return fail(502, 'ai_error');
+      return failFromModel(error);
     }
 
     const { isFood, notes, items } = await processAnalysis(result.analysis, {
@@ -330,6 +406,7 @@ export function analyzeDepsFromEnv(
   return {
     appToken: env.APP_TOKEN?.trim() || undefined,
     scan: client ? (input) => analyzeMeal(input, { client, model }) : null,
+    readLabel: client ? (image) => readLabel(image, { client, model }) : null,
     searchUsda: createUsdaSearch(env.USDA_API_KEY?.trim()),
     limiter: createRateLimiter(),
     tacoIndex: () => (index ??= createTacoIndex()),

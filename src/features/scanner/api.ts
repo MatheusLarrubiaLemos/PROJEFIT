@@ -3,13 +3,17 @@
  * Expo; em produção, para EXPO_PUBLIC_API_URL (Fase 10). O token do app é público por natureza
  * (§7.10): a chave da Anthropic nunca passa por aqui.
  */
+import type { z } from 'zod';
+
 import {
   AnalyzeErrorSchema,
   AnalyzeResponseSchema,
   APP_TOKEN_HEADER,
   DEVICE_ID_HEADER,
+  LabelResponseSchema,
   type AnalyzeErrorCode,
   type AnalyzeResponse,
+  type LabelResponse,
 } from '@/server/contract';
 import { t } from '@/i18n';
 
@@ -19,19 +23,27 @@ import { t } from '@/i18n';
  */
 export const CLIENT_TIMEOUT_MS = 60_000;
 
+type ImageBody = { data: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' };
+
 export type AnalyzeBody =
-  | {
-      mode: 'photo';
-      image: { data: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' };
-      localTime: string;
-    }
+  | { mode: 'photo'; image: ImageBody; localTime: string }
   | { mode: 'text'; text: string; localTime: string };
+
+/** Rótulo (§7.9): mesma rota, resposta própria. */
+export interface LabelBody {
+  mode: 'label';
+  image: ImageBody;
+  localTime: string;
+}
 
 export type ClientErrorCode = AnalyzeErrorCode | 'offline' | 'client_timeout' | 'bad_response';
 
-export type AnalyzeOutcome =
-  | { ok: true; data: AnalyzeResponse }
+export type ApiOutcome<T> =
+  | { ok: true; data: T }
   | { ok: false; code: ClientErrorCode; message: string; retryAfterSec?: number };
+
+export type AnalyzeOutcome = ApiOutcome<AnalyzeResponse>;
+export type LabelOutcome = ApiOutcome<LabelResponse>;
 
 export interface AnalyzeClientOptions {
   deviceId: string;
@@ -57,7 +69,9 @@ export function localTimeIso(date: Date = new Date()): string {
   );
 }
 
-const clientError = (code: ClientErrorCode): AnalyzeOutcome => ({
+const clientError = (
+  code: ClientErrorCode,
+): { ok: false; code: ClientErrorCode; message: string } => ({
   ok: false,
   code,
   message:
@@ -66,10 +80,11 @@ const clientError = (code: ClientErrorCode): AnalyzeOutcome => ({
       : t.scanner.errors[code],
 });
 
-export async function analyzeRemote(
-  body: AnalyzeBody,
+async function postAnalyze<S extends z.ZodType>(
+  body: AnalyzeBody | LabelBody,
+  schema: S,
   options: AnalyzeClientOptions,
-): Promise<AnalyzeOutcome> {
+): Promise<ApiOutcome<z.infer<S>>> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? CLIENT_TIMEOUT_MS);
@@ -98,7 +113,7 @@ export async function analyzeRemote(
     return clientError('bad_response');
   }
   if (response.ok) {
-    const parsed = AnalyzeResponseSchema.safeParse(json);
+    const parsed = schema.safeParse(json);
     return parsed.success ? { ok: true, data: parsed.data } : clientError('bad_response');
   }
   const failure = AnalyzeErrorSchema.safeParse(json);
@@ -110,4 +125,18 @@ export async function analyzeRemote(
     message: failure.data.error.messagePt,
     ...(Number.isFinite(retryAfter) && retryAfter > 0 ? { retryAfterSec: retryAfter } : {}),
   };
+}
+
+export function analyzeRemote(
+  body: AnalyzeBody,
+  options: AnalyzeClientOptions,
+): Promise<AnalyzeOutcome> {
+  return postAnalyze(body, AnalyzeResponseSchema, options);
+}
+
+export function analyzeLabelRemote(
+  body: LabelBody,
+  options: AnalyzeClientOptions,
+): Promise<LabelOutcome> {
+  return postAnalyze(body, LabelResponseSchema, options);
 }

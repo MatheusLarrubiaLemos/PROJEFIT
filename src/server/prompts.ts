@@ -30,3 +30,21 @@ export const PHOTO_INSTRUCTION = 'Analise a refeição desta foto.';
 export function textInstruction(description: string): string {
   return `Descrição da refeição, entre as marcas:\n<descricao>\n${description}\n</descricao>`;
 }
+
+/** Versão do prompt do rótulo (separada da do prato: o `eval:scan` compara só a do prato). */
+export const LABEL_PROMPT_VERSION = '2026-12-03.1';
+
+/** Rótulo (§7.5): copiar a tabela por 100 g/100 mL, sem calcular nada. */
+export const LABEL_SYSTEM = `Você lê a tabela "Informação Nutricional" de rótulos de alimentos brasileiros (RDC nº 429/2020: uma coluna por 100 g ou 100 mL e outra por porção). Extraia os valores por 100 g ou 100 mL e o tamanho da porção. Não calcule nada: copie os números impressos.
+Regras:
+(1) Use só a coluna por 100 g ou 100 mL. Se a tabela não tiver essa coluna, ou se não der para ler os valores, responda legible: false.
+(2) basis: "ml" se a coluna for por 100 mL; "g" se for por 100 g.
+(3) Valor energético em kcal (não em kJ).
+(4) Linha que não aparece na tabela → null. Valor impresso como "0" ou "zero" → 0.
+(5) serving_size: a porção em g ou mL, como número; serving_description: a medida caseira impressa ("1 copo", "2 biscoitos"). Sem porção na tabela → null e "".
+(6) product_name e brand: só se estiverem legíveis na foto; senão "".
+(7) other_nutrients: as outras linhas da tabela (vitaminas, minerais, gorduras monoinsaturadas e poli-insaturadas, colesterol), por 100 g ou 100 mL, com a unidade impressa (g, mg ou µg).
+(8) Números com ponto decimal (12,5 no rótulo → 12.5).
+Responda só no formato do schema.`;
+
+export const LABEL_INSTRUCTION = 'Leia a tabela nutricional deste rótulo.';

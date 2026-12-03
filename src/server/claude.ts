@@ -14,6 +14,7 @@ import Anthropic, {
   APIError,
 } from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import type { z } from 'zod';
 import type {
   BetaContentBlock,
   BetaContentBlockParam,
@@ -23,8 +24,20 @@ import type {
 } from '@anthropic-ai/sdk/resources/beta/messages/messages';
 
 import { costOfResponse } from './pricing';
-import { PHOTO_INSTRUCTION, PHOTO_SYSTEM, TEXT_SYSTEM, textInstruction } from './prompts';
-import { MealAnalysisSchema, type MealAnalysis } from './schemas';
+import {
+  LABEL_INSTRUCTION,
+  LABEL_SYSTEM,
+  PHOTO_INSTRUCTION,
+  PHOTO_SYSTEM,
+  TEXT_SYSTEM,
+  textInstruction,
+} from './prompts';
+import {
+  LabelExtractionSchema,
+  MealAnalysisSchema,
+  type LabelExtraction,
+  type MealAnalysis,
+} from './schemas';
 
 export const ANTHROPIC_API_URL = 'https://api.anthropic.com';
 
@@ -57,13 +70,14 @@ export const RETRY_DELAY_MS = { busy: 3000, other: 1000 } as const;
 const MIN_ATTEMPT_MS = 8000;
 
 const MEAL_FORMAT = betaZodOutputFormat(MealAnalysisSchema);
+const LABEL_FORMAT = betaZodOutputFormat(LabelExtractionSchema);
 
-export type ScanInput =
-  | {
-      mode: 'photo';
-      image: { data: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' };
-    }
-  | { mode: 'text'; text: string };
+export interface ImageInput {
+  data: string;
+  mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
+}
+
+export type ScanInput = { mode: 'photo'; image: ImageInput } | { mode: 'text'; text: string };
 
 export type ScanErrorKind =
   'timeout' | 'refusal' | 'truncated' | 'invalid_output' | 'busy' | 'auth' | 'upstream';
@@ -92,6 +106,12 @@ export interface ScanResult {
   usage: ScanUsage;
 }
 
+export interface LabelResult {
+  label: LabelExtraction;
+  model: string;
+  usage: ScanUsage;
+}
+
 export interface ScannerDeps {
   client: Anthropic;
   model: ScanModel;
@@ -111,36 +131,51 @@ export function createAnthropicClient(apiKey: string, fetchImpl?: typeof fetch):
   });
 }
 
-export function buildScanRequest(
-  input: ScanInput,
+/** A imagem vem antes do texto (§7.3). */
+function imageThenText(image: ImageInput, text: string): BetaContentBlockParam[] {
+  return [
+    { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } },
+    { type: 'text', text },
+  ];
+}
+
+function buildRequest(
   model: ScanModel,
+  system: string,
+  content: BetaContentBlockParam[],
+  format: typeof MEAL_FORMAT | typeof LABEL_FORMAT,
 ): MessageCreateParamsNonStreaming {
-  const content: BetaContentBlockParam[] =
-    input.mode === 'photo'
-      ? [
-          // A imagem vem antes do texto (§7.3).
-          {
-            type: 'image',
-            source: { type: 'base64', media_type: input.image.mediaType, data: input.image.data },
-          },
-          { type: 'text', text: PHOTO_INSTRUCTION },
-        ]
-      : [{ type: 'text', text: textInstruction(input.text) }];
   const fallbacks = FALLBACKS[model];
   return {
     model,
     max_tokens: SCAN_MAX_TOKENS,
-    system: [
-      {
-        type: 'text',
-        text: input.mode === 'photo' ? PHOTO_SYSTEM : TEXT_SYSTEM,
-        cache_control: { type: 'ephemeral' },
-      },
-    ],
+    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content }],
-    output_config: { effort: 'low', format: MEAL_FORMAT },
+    output_config: { effort: 'low', format },
     ...(fallbacks ? { betas: [FALLBACK_BETA], fallbacks } : {}),
   };
+}
+
+export function buildScanRequest(
+  input: ScanInput,
+  model: ScanModel,
+): MessageCreateParamsNonStreaming {
+  return input.mode === 'photo'
+    ? buildRequest(model, PHOTO_SYSTEM, imageThenText(input.image, PHOTO_INSTRUCTION), MEAL_FORMAT)
+    : buildRequest(
+        model,
+        TEXT_SYSTEM,
+        [{ type: 'text', text: textInstruction(input.text) }],
+        MEAL_FORMAT,
+      );
+}
+
+/** Rótulo (§7.5): a mesma chamada, com o prompt e o schema da tabela nutricional. */
+export function buildLabelRequest(
+  image: ImageInput,
+  model: ScanModel,
+): MessageCreateParamsNonStreaming {
+  return buildRequest(model, LABEL_SYSTEM, imageThenText(image, LABEL_INSTRUCTION), LABEL_FORMAT);
 }
 
 /** Texto da resposta final: o que vem depois do último bloco `fallback` (o de antes foi recusado). */
@@ -161,7 +196,11 @@ function servedModel(message: BetaMessage): string {
   return fallback && 'model' in fallback && fallback.model ? fallback.model : message.model;
 }
 
-export function readScanResponse(message: BetaMessage): ScanResult {
+/** Confere a resposta estruturada contra o schema e calcula o uso. Lança `ScanError`. */
+function readStructured<S extends z.ZodType>(
+  message: BetaMessage,
+  schema: S,
+): { data: z.infer<S>; model: string; usage: ScanUsage } {
   if (message.stop_reason === 'refusal') {
     throw new ScanError('refusal', 'O modelo recusou a análise.');
   }
@@ -176,11 +215,11 @@ export function readScanResponse(message: BetaMessage): ScanResult {
   } catch {
     throw new ScanError('invalid_output', 'Resposta não é JSON.');
   }
-  const parsed = MealAnalysisSchema.safeParse(json);
+  const parsed = schema.safeParse(json);
   if (!parsed.success) throw new ScanError('invalid_output', 'Resposta fora do schema.');
   const usage = message.usage;
   return {
-    analysis: parsed.data,
+    data: parsed.data,
     model: servedModel(message),
     usage: {
       inputTokens:
@@ -191,6 +230,16 @@ export function readScanResponse(message: BetaMessage): ScanResult {
       costUsd: costOfResponse(message.model, usage),
     },
   };
+}
+
+export function readScanResponse(message: BetaMessage): ScanResult {
+  const { data, model, usage } = readStructured(message, MealAnalysisSchema);
+  return { analysis: data, model, usage };
+}
+
+export function readLabelResponse(message: BetaMessage): LabelResult {
+  const { data, model, usage } = readStructured(message, LabelExtractionSchema);
+  return { label: data, model, usage };
 }
 
 /** Espera antes da nova tentativa, ou `null` quando o erro não vale outra tentativa. */
@@ -224,21 +273,22 @@ function toScanError(error: unknown): ScanError {
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Analisa uma foto ou descrição. Lança `ScanError` em qualquer falha. */
-export async function analyzeMeal(input: ScanInput, deps: ScannerDeps): Promise<ScanResult> {
+/** Faz a chamada com prazo total e uma nova tentativa (§7.3). Lança `ScanError`. */
+async function createWithRetry(
+  request: MessageCreateParamsNonStreaming,
+  deps: ScannerDeps,
+): Promise<BetaMessage> {
   const now = deps.now ?? Date.now;
   const sleep = deps.sleep ?? defaultSleep;
-  const request = buildScanRequest(input, deps.model);
   const deadline = now() + SCAN_TIMEOUT_MS;
   for (let attempt = 0; ; attempt += 1) {
     const remaining = deadline - now();
     if (remaining <= 0) throw new ScanError('timeout', 'Tempo esgotado na chamada ao modelo.');
     try {
-      const message = await deps.client.beta.messages.create(request, {
+      return await deps.client.beta.messages.create(request, {
         timeout: remaining,
         maxRetries: 0,
       });
-      return readScanResponse(message);
     } catch (error) {
       const wait = retryDelay(error);
       if (attempt === 0 && wait !== null && deadline - now() - wait >= MIN_ATTEMPT_MS) {
@@ -248,4 +298,14 @@ export async function analyzeMeal(input: ScanInput, deps: ScannerDeps): Promise<
       throw toScanError(error);
     }
   }
+}
+
+/** Analisa uma foto ou descrição. Lança `ScanError` em qualquer falha. */
+export async function analyzeMeal(input: ScanInput, deps: ScannerDeps): Promise<ScanResult> {
+  return readScanResponse(await createWithRetry(buildScanRequest(input, deps.model), deps));
+}
+
+/** Lê a tabela nutricional de um rótulo. Lança `ScanError` em qualquer falha. */
+export async function readLabel(image: ImageInput, deps: ScannerDeps): Promise<LabelResult> {
+  return readLabelResponse(await createWithRetry(buildLabelRequest(image, deps.model), deps));
 }

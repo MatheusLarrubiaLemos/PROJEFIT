@@ -10,6 +10,16 @@ export const KCAL_PER_GRAM = {
   alcohol: 7,
 } as const;
 
+/** 1 kcal = 4,184 kJ. Sem kcal no Open Food Facts, kcal = kJ ÷ 4,184 (§6.3). */
+export const KJ_PER_KCAL = 4.184;
+
+/** Sal = sódio × 2,5. Sem sódio no Open Food Facts, sódio = sal ÷ 2,5 (§6.3). */
+export const SALT_PER_SODIUM = 2.5;
+
+/** Quantas unidades do catálogo cabem em 1 g (para converter valores dados em gramas). */
+export const PER_GRAM = { g: 1, mg: 1000, µg: 1_000_000 } as const;
+export type MassUnit = keyof typeof PER_GRAM;
+
 /**
  * Arredonda para `decimals` casas, com meio para longe do zero (0,125 → 0,13; −9,35 → −9,4).
  * Usa notação exponencial para evitar o erro clássico de ponto flutuante (1,005 → 1,01).

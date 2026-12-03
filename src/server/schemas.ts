@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 
-import { MAX_TEXT_LENGTH } from './contract';
+import { LabelExtractionSchema, MAX_TEXT_LENGTH, type LabelExtraction } from './contract';
 
 export const Confidence = z.enum(['alta', 'media', 'baixa']);
 export const Prep = z.enum([
@@ -48,35 +48,12 @@ export const MealAnalysisSchema = z.object({
   notes_pt: z.string(),
 });
 
-export const LabelExtractionSchema = z.object({
-  legible: z.boolean(),
-  product_name: z.string(),
-  brand: z.string(),
-  basis: z.enum(['g', 'ml']),
-  serving_size: z.number().nullable(),
-  serving_description: z.string(),
-  per_100: z.object({
-    energy_kcal: z.number(),
-    carbs_g: z.number(),
-    total_sugars_g: z.number().nullable(),
-    added_sugars_g: z.number().nullable(),
-    protein_g: z.number(),
-    fat_g: z.number(),
-    sat_fat_g: z.number().nullable(),
-    trans_fat_g: z.number().nullable(),
-    fiber_g: z.number().nullable(),
-    sodium_mg: z.number().nullable(),
-  }),
-  other_nutrients: z.array(z.object({ name_pt: z.string(), amount: z.number(), unit: z.string() })),
-});
-
 export type AnalysisItem = z.infer<typeof AnalysisItemSchema>;
 export type MealAnalysis = z.infer<typeof MealAnalysisSchema>;
-export type LabelExtraction = z.infer<typeof LabelExtractionSchema>;
 
 /** Limite da imagem (§7.2): até ~1 MB depois de decodificada. O do texto fica no contrato. */
 export const MAX_IMAGE_BYTES = 1_200_000;
-export { MAX_TEXT_LENGTH };
+export { LabelExtractionSchema, MAX_TEXT_LENGTH, type LabelExtraction };
 
 export const AnalyzeRequestSchema = z.object({
   mode: z.enum(['photo', 'text', 'label']),

@@ -14,6 +14,9 @@ das bases de alimentos e as conferências feitas.
 - Mifflin MD et al., Am J Clin Nutr 1990 (equação Mifflin-St Jeor).
 - NICE (2022) — relação cintura/estatura. SISVAN/Ministério da Saúde — IMC de pessoas idosas.
 - ANVISA — IN nº 75/2020 (rotulagem frontal) e RDC nº 429/2020.
+- Ministério da Saúde — Guia Alimentar para a População Brasileira, 2ª ed. (2014): classificação
+  NOVA e a recomendação de evitar alimentos ultraprocessados (nota do grupo NOVA 4, Fase 7).
+- GS1 — estrutura do GTIN (EAN-13, EAN-8, UPC-A, UPC-E e GTIN-14) e dígito verificador (Fase 7).
 
 ## Bases de alimentos e licenças
 
@@ -123,3 +126,24 @@ na documentação oficial em 02/12/2026 (citações curtas, em inglês):
   retenções próprias).
 - Não lido: o artigo da central de privacidade (privacy.claude.com), por falta de acesso de rede
   nesta sessão. Reconferir as três páginas na Fase 6 e antes de publicar.
+
+### 03/12/2026 — Open Food Facts: respostas reais × normalização (Fase 7)
+
+Nove respostas da API v2 (`/api/v2/product/{ean}`) baixadas em 03/12/2026, sem edição, em
+`src/core/__tests__/fixtures/off` (licença ODbL). Os testes de `src/core/__tests__/off-label.test.ts`
+e do cliente do app usam essas respostas. O que elas mostraram:
+
+- `<nutriente>_100g` vem em **gramas** para todos os nutrientes, inclusive sódio, minerais e
+  vitaminas (sódio 0,6 = 600 mg; cálcio 0,12 = 120 mg; vitamina A 0,00045 = 450 µg). O app converte
+  para a unidade do catálogo.
+- A energia vem em kcal (`energy-kcal`) e em kJ (`energy-kj`, `energy`). O álcool vem em % vol.
+- Bebidas podem estar cadastradas "por 100 g" (refrigerante com embalagem de 2 L). O app usa
+  100 mL quando a embalagem é medida em volume (D-094).
+- Alguns produtos só têm os valores do produto **preparado** (`_prepared_100g`), com a base em
+  `nutrition_data_prepared_per`: o achocolatado em pó vem por 100 mL de preparado (D-095).
+- Produto inexistente responde **404**, com `status: 0` no corpo.
+- A leitura simulada do rótulo usada nos testes do servidor repete os números do cadastro real do
+  leite condensado (305 kcal; 4 × 8 + 4 × 55 + 9 × 6 = 306 kcal).
+
+**Ainda não conferido:** os valores de um produto lido pelo celular × a embalagem física (pronto
+da Fase 7, `docs/JUNTOS.md`).

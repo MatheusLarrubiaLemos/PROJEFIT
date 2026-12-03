@@ -44,6 +44,12 @@ export const ScannedItemSchema = z.object({
   nutrients: NutrientMapSchema,
 });
 
+const UsageSchema = z.object({
+  inputTokens: z.number(),
+  outputTokens: z.number(),
+  costUsd: z.number().nullable(),
+});
+
 export const AnalyzeResponseSchema = z.object({
   scanId: z.string(),
   isFood: z.boolean(),
@@ -53,11 +59,47 @@ export const AnalyzeResponseSchema = z.object({
   model: z.string(),
   promptVersion: z.string(),
   latencyMs: z.number(),
-  usage: z.object({
-    inputTokens: z.number(),
-    outputTokens: z.number(),
-    costUsd: z.number().nullable(),
+  usage: UsageSchema,
+});
+
+/**
+ * Leitura do rótulo pela IA (§7.4). Fica aqui, e não em schemas.ts, porque o app também a confere
+ * (a resposta do modo `label` traz a leitura como veio, §7.2).
+ */
+export const LabelExtractionSchema = z.object({
+  legible: z.boolean(),
+  product_name: z.string(),
+  brand: z.string(),
+  basis: z.enum(['g', 'ml']),
+  serving_size: z.number().nullable(),
+  serving_description: z.string(),
+  per_100: z.object({
+    energy_kcal: z.number(),
+    carbs_g: z.number(),
+    total_sugars_g: z.number().nullable(),
+    added_sugars_g: z.number().nullable(),
+    protein_g: z.number(),
+    fat_g: z.number(),
+    sat_fat_g: z.number().nullable(),
+    trans_fat_g: z.number().nullable(),
+    fiber_g: z.number().nullable(),
+    sodium_mg: z.number().nullable(),
   }),
+  other_nutrients: z.array(z.object({ name_pt: z.string(), amount: z.number(), unit: z.string() })),
+});
+
+/**
+ * Resposta do modo `label` (§7.2: `{ scanId, label, warnings }`), mais modelo, versão do prompt,
+ * latência e uso, como no modo foto (custo registrado em `scans`, D-097).
+ */
+export const LabelResponseSchema = z.object({
+  scanId: z.string(),
+  label: LabelExtractionSchema,
+  warnings: z.array(z.string()),
+  model: z.string(),
+  promptVersion: z.string(),
+  latencyMs: z.number(),
+  usage: UsageSchema,
 });
 
 export const ERROR_CODES = [
@@ -85,3 +127,5 @@ export type Alternative = z.infer<typeof AlternativeSchema>;
 export type ScannedItem = z.infer<typeof ScannedItemSchema>;
 export type AnalyzeResponse = z.infer<typeof AnalyzeResponseSchema>;
 export type AnalyzeError = z.infer<typeof AnalyzeErrorSchema>;
+export type LabelExtraction = z.infer<typeof LabelExtractionSchema>;
+export type LabelResponse = z.infer<typeof LabelResponseSchema>;

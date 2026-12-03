@@ -215,3 +215,76 @@ Registro das decisões tomadas durante a execução do PLANO.md (regra §1.6). M
   - Métricas por modelo: erro médio absoluto de kcal e viés (com sinal), itens reconhecidos (palavra de alimento em comum), latência mediana e p90 (inclui as falhas), fração abaixo de 10 s, custo médio e total.
   - Chave recusada (401/403) interrompe tudo; outras falhas entram no resumo.
   - Os resultados ficam em `eval/results/` (fora do git). O guia está em `eval/README.md`.
+
+## Fase 7 — Código de barras e rótulo (03/12/2026)
+
+- **D-093 — Leitura do código de barras** (§7.8).
+  - A câmera lê EAN-13, EAN-8, UPC-A e UPC-E. A chave no cache e no Open Food Facts é a forma que o OFF usa:
+    - UPC-A ganha um 0 na frente (13 dígitos);
+    - UPC-E é expandido para UPC-A antes;
+    - GTIN-14 que começa com 0 (caixa) vira o EAN-13;
+    - EAN-8 fica com 8 dígitos.
+  - O dígito verificador descarta leituras erradas da câmera e códigos digitados errado.
+  - **UPC-E digitado.** Sem o tipo informado pela câmera, um código de 8 dígitos que passa no verificador do EAN-8 é buscado como EAN-8; senão, como UPC-E. Um UPC-E que por acaso também passe no verificador do EAN-8 (cerca de 1 em 10) é buscado como EAN-8. Mantido assim (apontado na revisão): o UPC-E é raro em produtos brasileiros, pela câmera não há ambiguidade e o "não encontrado" ainda oferece o rótulo e o cadastro à mão.
+  - A câmera repete a mesma leitura várias vezes por segundo. O mesmo código só conta de novo depois de 2 s fora do quadro, e cada leitura repetida renova a espera. A espera também recomeça ao voltar do produto, em "Ler outro código" e em "Cancelar": a embalagem ainda na frente da câmera não reabre o produto.
+  - Leitura aceita vibra (`expo-haptics`, nova dependência). Falha da vibração é ignorada.
+  - Ordem da busca:
+    1. cache (`foods`): qualquer alimento com esse código, seja do OFF, de um rótulo ou criado à mão. Com mais de um, vale o criado por último;
+    2. Open Food Facts, com prazo de 10 s.
+  - "Cancelar" durante a busca descarta a resposta que chegar depois.
+  - Código de barras não gera linha em `scans`: não tem custo.
+  - Na web, o leitor (polyfill `barcode-detector`) baixa o WASM do zxing de uma CDN. No Android o leitor é nativo.
+- **D-094 — Open Food Facts → catálogo** (§6.3, §6.7). Conferido com respostas reais salvas em `src/core/__tests__/fixtures/off`.
+  - **Unidades.** Os campos `_100g` vêm em gramas e são convertidos para a unidade do catálogo (sódio 0,6 → 600 mg; vitamina A 0,00045 → 450 µg), com 6 casas para tirar o ruído do ponto flutuante.
+  - **Energia:** `energy-kcal`; sem ele, kJ ÷ 4,184.
+  - **Sódio:** `sodium`; sem ele, sal ÷ 2,5.
+  - **Álcool** vem em % vol, não em gramas: só o "0" é aproveitado (0 g).
+  - **Folato** fica de fora: o rótulo traz folato ou ácido fólico em µg, e o catálogo usa DFE.
+  - Valor ausente fica ausente (desconhecido ≠ 0).
+  - **Base:** 100 mL quando o OFF diz "100ml" ou quando a embalagem é medida em volume (bebidas cadastradas "por 100 g", como refrigerantes); senão 100 g.
+  - **Porções:** a declarada e a embalagem inteira, até 2.000 g/mL (o teto de quantidade do app). A embalagem só entra se estiver na mesma base e for diferente da porção. O nome da porção sai do texto do OFF, sem a medida: "1 colher de sopa (10 g)" → "1 colher de sopa".
+  - **Selos da lupa** (IN 75/2020): calculados pelo app com os valores por 100 (`anvisaFlags`), não lidos do OFF.
+  - **NOVA e Nutri-Score:** NOVA (1–4) e Nutri-Score (a–e) são guardados quando válidos. No grupo NOVA 4, o detalhe mostra o selo de ultraprocessado junto da lupa e a recomendação do Guia Alimentar (2014) de evitar ultraprocessados. O Nutri-Score não é mostrado: o modelo de rotulagem frontal adotado no Brasil é a lupa.
+  - **Nome, marca e imagem:** nome em `product_name_pt`, senão `product_name`; marca, a primeira da lista; imagem só por https.
+  - **User-Agent** `ProjeFit/<versão> (contato)` só no celular. Na web o navegador manda o próprio, e um cabeçalho a mais forçaria uma pré-verificação de CORS.
+  - **Atribuição** no detalhe do produto: "Dados: Open Food Facts (ODbL)".
+- **D-095 — Produto incompleto e "preparado".**
+  - Produto sem as calorias do produto como vendido não é gravado. O painel oferece "Fotografar o rótulo" e "Preencher à mão", este com nome, marca e código já preenchidos.
+  - Se o OFF tiver os valores do produto preparado (`_prepared_100g`, ex.: achocolatado em pó preparado com leite), o painel oferece também usar esses valores.
+    - Vira `off:<código>` com "(preparado)" no nome e sem porções.
+    - A base é a do preparo (`nutrition_data_prepared_per`): o achocolatado vem por 100 mL, não por 100 g.
+    - Para isso o app pede ao OFF um campo além da lista da §6.3.
+- **D-096 — Conferência das calorias** (§7.5).
+  - 4P + 4C + 9G é comparado às kcal declaradas, com folga de 20% ou de 10 kcal, a que for maior. Os 10 kcal evitam alarme em produtos quase sem calorias, em que o arredondamento do rótulo pesa.
+  - É só um aviso, não bloqueia nada. Aparece no formulário (ao vivo, enquanto a pessoa corrige) e no detalhe dos alimentos do OFF, de rótulo e criados à mão.
+  - Não aparece quando falta algum dos quatro valores (ex.: margarina sem proteína e carboidrato no OFF).
+  - O álcool não entra na conta: em bebidas alcoólicas o aviso pode aparecer.
+- **D-097 — Leitura do rótulo pela IA** (§7.5, §7.9).
+  - **Prompt** próprio, com versão separada da do prato (`LABEL_PROMPT_VERSION`). O modelo só copia a coluna por 100 g/100 mL e não calcula nada. Sem essa coluna, ou sem leitura possível, responde `legible: false`.
+  - **Mesmo modelo, prazo e limites do modo foto** (D-080 a D-082). O modo `label` deixa de responder 400 (D-083).
+  - **Resposta:** a do §7.2 (`{ scanId, label, warnings }`), mais modelo, versão do prompt, latência e uso, como no modo foto.
+  - **Registro em `scans`:** cada leitura é uma linha `label`: `ok`, `not_food` quando ilegível, ou `error`. Uma leitura antiga que volte depois de "Tentar de novo" é registrada, mas não substitui a atual.
+  - **Avisos do servidor:** a conferência de kcal não é repetida no app como aviso fixo. O formulário refaz a mesma conta ao vivo, acompanhando as correções.
+  - **Alimento salvo:** `label:<uuid>`. Leva o código de barras quando a foto veio de "não encontrado", e a próxima leitura do código já o encontra no cache.
+  - **Outras linhas do rótulo** (vitaminas, minerais, gorduras mono e poli-insaturadas, colesterol) entram no alimento quando o nome e a unidade são reconhecidos. Não aparecem no formulário, mas são mantidas ao salvar e ao corrigir.
+- **D-098 — Formulário do alimento:** rótulo, cadastro à mão e "Corrigir dados".
+  - **Campos:** as linhas da tabela brasileira (RDC nº 429/2020), na ordem do rótulo: valor energético, carboidratos, açúcares totais e adicionados, proteínas, gorduras totais, saturadas e trans, fibra e sódio. Mais nome, marca, base (g ou mL) e porção.
+  - **Obrigatórios:** alimento novo exige as calorias e os três macros (a pizza do dia). Na correção, só os que o alimento já tinha: um produto do OFF sem carboidratos pode ser corrigido sem inventar o valor.
+  - **Faixas:**
+    - porção de 1 a 2.000;
+    - kcal de 0 a 900 por 100;
+    - gramas até 100 por 100;
+    - sódio até 40.000 mg por 100 (sal puro ≈ 39.300 mg).
+
+    Ficam em `src/core/ranges.ts`, as mesmas do servidor (§7.5); antes estavam repetidas no servidor e no app.
+
+  - **O que pode ser corrigido:** os alimentos do OFF, de rótulo e criados à mão. TACO, USDA e estimativas da IA, não.
+  - **Porções ao corrigir:** as outras porções ficam só se a base não mudou, porque uma porção em g não serve para um alimento em mL. Uma porção com o mesmo nome da editada é trocada por ela.
+  - **Diário:** itens já lançados não mudam. Cada item guarda a sua cópia dos valores (D-037, D-064).
+  - **Sem aviso de "salvo":** o formulário abre como modal e o aviso só aparece nas telas das abas. A tela do alimento, aberta em seguida, já confirma.
+- **D-099 — Navegação do scanner.**
+  - **Modais:** produto, cadastro e correção abertos pelo scanner são modais (parâmetro `from=scanner`), pelo mesmo motivo da D-090. Abertos pela busca do diário, são telas normais.
+  - **Atalho em "Adicionar":** "Código de barras" abre o scanner já nessa aba (`tab=barcode`).
+  - **Abas novas:** "Código de barras" e "Rótulo" deixam de mostrar "Chega numa próxima versão" (D-090).
+  - **Sem câmera:** a aba do código oferece "Digitar" e "À mão"; a do rótulo, "Galeria" e "À mão". Os textos de permissão ficaram genéricos ("use as opções abaixo").
+  - **Botões:** texto longo quebra a linha centralizado (visto na web, em 360 dp).

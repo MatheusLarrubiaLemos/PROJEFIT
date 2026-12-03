@@ -10,8 +10,17 @@ export function getFood(db: AppDb, id: string): FoodRow | undefined {
   return db.select().from(foods).where(eq(foods.id, id)).get();
 }
 
+/**
+ * Alimento com esse código de barras; havendo mais de um, o criado por último (favoritar ou
+ * corrigir não muda qual abre).
+ */
 export function getFoodByBarcode(db: AppDb, barcode: string): FoodRow | undefined {
-  return db.select().from(foods).where(eq(foods.barcode, barcode)).get();
+  return db
+    .select()
+    .from(foods)
+    .where(eq(foods.barcode, barcode))
+    .orderBy(desc(foods.createdAt), desc(foods.id))
+    .get();
 }
 
 export function listFoods(db: AppDb): FoodRow[] {

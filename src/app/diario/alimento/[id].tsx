@@ -1,10 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { DailyTargets } from '@/core/daily-targets';
 import { nutrientGoals } from '@/core/goals';
+import { energyCheckFor } from '@/core/label';
 import type { Meal, MealsConfig } from '@/core/meals';
 import { scaleNutrients } from '@/core/portion';
 import type { IsoDate } from '@/core/types';
@@ -18,9 +20,12 @@ import { MealPicker } from '@/features/diary/meal-picker';
 import { useDiaryTarget } from '@/features/diary/params';
 import { portionRows } from '@/features/diary/portion-rows';
 import { parseAmount } from '@/features/diary/validation';
+import { isEditableFood } from '@/features/foods/save-food';
 import { useProfileOverview } from '@/features/profile/use-profile';
+import { FROM_SCANNER, isFromScanner } from '@/features/scanner/pick';
 import { formatInputNumber, formatNumber } from '@/i18n/format';
 import { t } from '@/i18n';
+import { Banner } from '@/ui/components/banner';
 import { Button } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
 import { Chip } from '@/ui/components/chip';
@@ -31,20 +36,28 @@ import { useTheme } from '@/ui/hooks/use-theme';
 import { fontSize, minTouchTarget, radius, spacing } from '@/ui/theme';
 import { useToast } from '@/ui/toast';
 
-/** Detalhe do alimento (§8.5): porção, tabela com % da meta, lupa/NOVA, favorito, adicionar. */
+/**
+ * Detalhe do alimento (§8.5): porção, tabela com % da meta, lupa/NOVA, favorito, adicionar. Produto
+ * do Open Food Facts, de rótulo ou criado à mão: fonte, conferência de kcal e "Corrigir dados".
+ */
 export default function FoodDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; from?: string }>();
+  const { id } = params;
+  const fromScanner = isFromScanner(params);
   const food = useDbQuery((db) => getFood(db, id), id);
   const overview = useProfileOverview();
   const target = useDiaryTarget(overview?.profile.mealsConfig);
   if (!food || !overview) return null;
   return (
     <FoodDetail
+      // Porções corrigidas ("Corrigir dados") recomeçam a escolha; favoritar não mexe nela.
+      key={`${food.basis}|${food.servings.map((s) => `${s.label}:${s.amount}`).join('|')}`}
       food={food}
       targets={overview.targets}
       mealsConfig={overview.profile.mealsConfig}
       date={target.date}
       initialMeal={target.meal}
+      fromScanner={fromScanner}
     />
   );
 }
@@ -55,12 +68,14 @@ function FoodDetail({
   mealsConfig,
   date,
   initialMeal,
+  fromScanner,
 }: {
   food: FoodRow;
   targets: DailyTargets | null;
   mealsConfig: MealsConfig;
   date: IsoDate;
   initialMeal: Meal;
+  fromScanner: boolean;
 }) {
   const db = useDb();
   const colors = useTheme();
@@ -78,6 +93,15 @@ function FoodDetail({
       : [];
   const kcal100 = food.per100.energy_kcal;
   const portionText = amount !== null ? formatAmount(amount, food.basis) : '';
+  const editable = isEditableFood(food);
+  // Dados de terceiros ou digitados (§7.5): 4P + 4C + 9G ≈ kcal.
+  const energyCheck = editable ? energyCheckFor(food.per100) : null;
+
+  const edit = () =>
+    router.push({
+      pathname: '/diario/editar-alimento/[id]',
+      params: { id: food.id, ...(fromScanner ? { from: FROM_SCANNER } : {}) },
+    });
 
   const choose = (label: string | null, value: number) => {
     setServingLabel(label);
@@ -104,6 +128,15 @@ function FoodDetail({
           testID="food-add"
         />
       }>
+      {food.imageUrl ? (
+        <Image
+          source={{ uri: food.imageUrl }}
+          style={styles.image}
+          contentFit="contain"
+          accessible={false}
+          testID="food-image"
+        />
+      ) : null}
       <View style={styles.titleRow}>
         <View style={styles.flex}>
           <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
@@ -150,6 +183,21 @@ function FoodDetail({
             </Text>
           ) : null}
         </View>
+      ) : null}
+      {food.novaGroup === 4 ? (
+        <Text style={[styles.note, { color: colors.textSecondary }]} testID="food-nova-note">
+          {t.barcode.novaNote}
+        </Text>
+      ) : null}
+      {energyCheck && !energyCheck.ok ? (
+        <Banner
+          message={t.barcode.energyMismatch(
+            formatNumber(energyCheck.declaredKcal, 0),
+            formatNumber(energyCheck.computedKcal, 0),
+          )}
+          tone="warning"
+          testID="food-energy-warning"
+        />
       ) : null}
 
       <Card title={t.diary.portionTitle}>
@@ -204,12 +252,23 @@ function FoodDetail({
           ))}
         </Card>
       ) : null}
+
+      {editable ? (
+        <Button label={t.barcode.edit} variant="secondary" onPress={edit} testID="food-edit" />
+      ) : null}
+      {food.source === 'off' ? (
+        <Text style={[styles.note, { color: colors.textSecondary }]} testID="food-attribution">
+          {t.barcode.attribution}
+        </Text>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  image: { width: '100%', height: 140, borderRadius: radius.card },
+  note: { fontSize: fontSize.small },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.one },
   name: { fontSize: fontSize.headline, fontWeight: '700' },
   meta: { fontSize: fontSize.small, marginTop: spacing.half },

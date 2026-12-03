@@ -147,6 +147,7 @@ export const ptBR = {
     'As recomendações são estimativas baseadas em referências populacionais e não substituem nutricionista ou médico.',
   common: {
     close: 'Fechar',
+    cancel: 'Cancelar',
   },
   database: {
     preparing: 'Preparando a tabela de alimentos…',
@@ -651,7 +652,6 @@ export const ptBR = {
     // câmera (§8.4)
     modes: { dish: 'Prato (IA)', barcode: 'Código de barras', label: 'Rótulo' },
     modesLabel: 'Tipo de leitura',
-    modeSoon: 'Chega numa próxima versão. Por enquanto, fotografe o prato ou busque o alimento.',
     hint: 'Enquadre o prato inteiro, de cima, com boa luz.',
     shutter: 'Fotografar o prato',
     gallery: 'Galeria',
@@ -664,12 +664,12 @@ export const ptBR = {
     preparing: 'Preparando a foto…',
     permissionTitle: 'Permita o uso da câmera',
     permissionText:
-      'A câmera serve só para fotografar a refeição. A foto vai para a análise e não fica guardada.',
+      'A câmera serve para fotografar a refeição ou o rótulo e para ler o código de barras. As fotos vão para a análise e não ficam guardadas.',
     permissionButton: 'Permitir câmera',
     permissionSettings: 'Abrir configurações',
     permissionDenied:
-      'A câmera está bloqueada para o ProjeFit. Libere nas configurações do celular, ou use a galeria ou o texto.',
-    cameraError: 'Não foi possível abrir a câmera. Use a galeria ou descreva a refeição.',
+      'A câmera está bloqueada para o ProjeFit. Libere nas configurações do celular ou use as opções abaixo.',
+    cameraError: 'Não foi possível abrir a câmera. Use as opções abaixo.',
     imageError: 'Não foi possível preparar esta foto. Tente outra.',
     imageTooLarge: 'A foto ficou grande demais mesmo comprimida. Tente outra.',
     // revisar (§7.7)
@@ -727,6 +727,109 @@ export const ptBR = {
     autoLogToggle: 'Salvar direto depois da análise',
     autoLogHint:
       'Os itens vão para o diário sem passar pela revisão. Por 6 segundos dá para desfazer ou revisar.',
+  },
+  // código de barras (§7.8) e Open Food Facts (§6.3)
+  barcode: {
+    hint: 'Aponte para o código de barras do produto.',
+    typeCode: 'Digitar',
+    typeCodeHint: 'Digitar os números do código de barras',
+    codeLabel: 'Código de barras (só os números)',
+    codePlaceholder: 'Ex.: 7891000412855',
+    search: 'Buscar produto',
+    invalidCode: 'Esse código não parece válido. Confira os números (8, 12 ou 13 dígitos).',
+    searching: 'Buscando o produto…',
+    lookupError: 'Não foi possível buscar o produto agora. Tente de novo.',
+    notFoundTitle: 'Produto não encontrado',
+    notFoundText: (code: string) =>
+      `O código ${code} não está no Open Food Facts. Fotografe a tabela nutricional ou preencha os dados.`,
+    incompleteTitle: 'Cadastro incompleto',
+    incompleteText: (name: string) =>
+      `${name} está no Open Food Facts, mas sem as calorias do produto como vendido.`,
+    incompleteNameless:
+      'O produto está no Open Food Facts, mas sem as calorias do produto como vendido.',
+    usePrepared: 'Usar os valores do produto preparado',
+    photographLabel: 'Fotografar o rótulo',
+    fillManually: 'Preencher à mão',
+    scanAnother: 'Ler outro código',
+    retry: 'Tentar de novo',
+    errors: {
+      offline:
+        'Sem internet. Produtos já lidos antes funcionam sem conexão; para um novo, conecte-se e tente de novo.',
+      timeout: 'O Open Food Facts demorou para responder. Tente de novo.',
+      rate_limited: 'Muitas consultas seguidas. Espere um minuto e tente de novo.',
+      unavailable: 'O Open Food Facts não respondeu agora. Tente de novo em instantes.',
+    },
+    serving: 'Porção',
+    wholePackage: 'Embalagem inteira',
+    unnamed: (code: string) => `Produto ${code}`,
+    preparedName: (name: string) => `${name} (preparado)`,
+    attribution: 'Dados: Open Food Facts (ODbL)',
+    novaNote:
+      'O Guia Alimentar para a População Brasileira recomenda evitar alimentos ultraprocessados.',
+    energyMismatch: (declared: string, computed: string) =>
+      `Confira com a embalagem: ${declared} kcal não batem com proteína, carboidrato e gordura (≈ ${computed} kcal).`,
+    edit: 'Corrigir dados',
+  },
+  // rótulo fotografado (§7.9)
+  labelScan: {
+    hint: 'Enquadre a tabela de informação nutricional, de perto e sem reflexo.',
+    shutter: 'Fotografar o rótulo',
+    manual: 'À mão',
+    manualHint: 'Preencher os dados do alimento à mão',
+    analyzing: 'Lendo o rótulo…',
+    analyzingHint: 'Costuma levar alguns segundos.',
+    illegibleTitle: 'Não deu para ler a tabela',
+    illegibleText:
+      'Fotografe só a tabela "Informação nutricional", de perto e com boa luz. Ela precisa ter a coluna por 100 g ou 100 mL.',
+    errorTitle: 'Não deu para ler o rótulo',
+    newPhoto: 'Tirar outra foto',
+    retry: 'Tentar de novo',
+    fillManually: 'Preencher à mão',
+    reviewHint: 'Confira com a embalagem antes de salvar.',
+    empty: 'Nenhum rótulo em leitura. Fotografe a tabela nutricional no scanner.',
+  },
+  // formulário de alimento (rótulo, à mão, correção)
+  foodForm: {
+    newTitle: 'Novo alimento',
+    editTitle: 'Corrigir alimento',
+    labelTitle: 'Alimento do rótulo',
+    name: 'Nome',
+    brand: 'Marca (opcional)',
+    basis: 'Valores por',
+    basisOptions: { g: '100 g', ml: '100 mL' },
+    servingTitle: 'Porção (opcional)',
+    servingLabel: 'Nome da porção',
+    servingLabelPlaceholder: 'Ex.: 1 copo',
+    servingAmount: (unit: string) => `Tamanho (${unit})`,
+    nutritionTitle: (basis: string) => `Informação nutricional por ${basis}`,
+    fields: {
+      energy_kcal: 'Valor energético (kcal)',
+      carbs_g: 'Carboidratos (g)',
+      sugars_g: 'Açúcares totais (g)',
+      added_sugars_g: 'Açúcares adicionados (g)',
+      protein_g: 'Proteínas (g)',
+      fat_g: 'Gorduras totais (g)',
+      sat_fat_g: 'Gorduras saturadas (g)',
+      trans_fat_g: 'Gorduras trans (g)',
+      fiber_g: 'Fibra alimentar (g)',
+      sodium_mg: 'Sódio (mg)',
+    },
+    optionalHint: 'Deixe vazio o que não estiver na embalagem.',
+    barcode: (code: string) => `Código de barras ${code}`,
+    otherNutrients: (n: number) =>
+      n === 1
+        ? 'Mais 1 nutriente lido do rótulo será salvo junto.'
+        : `Mais ${n} nutrientes lidos do rótulo serão salvos junto.`,
+    save: 'Salvar alimento',
+    editHint: 'A correção vale para os próximos registros; o que já está no diário não muda.',
+    errors: {
+      name: 'Dê um nome ao alimento.',
+      required: 'Preencha este valor.',
+      number: 'Use só números (ex.: 12,5).',
+      range: (max: string) => `Use um valor de 0 a ${max}.`,
+      servingAmount: 'Use um tamanho de 1 a 2.000.',
+      servingLabel: 'Dê um nome à porção ou deixe os dois campos vazios.',
+    },
   },
 } as const;
 

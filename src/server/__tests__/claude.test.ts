@@ -2,12 +2,16 @@
  * @jest-environment node
  */
 import pratoFeito from './fixtures/ai-prato-feito.json';
+import rotulo from './fixtures/ai-rotulo-leite-condensado.json';
 
 import {
   analyzeMeal,
+  buildLabelRequest,
   buildScanRequest,
   createAnthropicClient,
   DEFAULT_SCAN_MODEL,
+  readLabel,
+  readLabelResponse,
   readScanResponse,
   resolveScanModel,
   RETRY_DELAY_MS,
@@ -17,7 +21,13 @@ import {
   type ScanInput,
 } from '../claude';
 import { costUsd } from '../pricing';
-import { PHOTO_INSTRUCTION, PHOTO_SYSTEM, TEXT_SYSTEM } from '../prompts';
+import {
+  LABEL_INSTRUCTION,
+  LABEL_SYSTEM,
+  PHOTO_INSTRUCTION,
+  PHOTO_SYSTEM,
+  TEXT_SYSTEM,
+} from '../prompts';
 
 const photo: ScanInput = {
   mode: 'photo',
@@ -119,6 +129,37 @@ describe('pedido ao Claude (§7.3)', () => {
     const content = req.messages[0].content as { type: string; text: string }[];
     expect(content).toHaveLength(1);
     expect(content[0].text).toContain('<descricao>\narroz e feijão\n</descricao>');
+  });
+});
+
+describe('rótulo (§7.5)', () => {
+  it('imagem antes do texto, sistema do rótulo e o schema da tabela nutricional', () => {
+    const req = buildLabelRequest(photo.image, 'claude-sonnet-5-5');
+    expect(req.system).toEqual([
+      { type: 'text', text: LABEL_SYSTEM, cache_control: { type: 'ephemeral' } },
+    ]);
+    const content = req.messages[0].content as { type: string; text?: string }[];
+    expect(content.map((b) => b.type)).toEqual(['image', 'text']);
+    expect(content[1].text).toBe(LABEL_INSTRUCTION);
+    const schema = JSON.stringify(req.output_config?.format);
+    expect(schema).toContain('per_100');
+    expect(schema).toContain('other_nutrients');
+    expect(req.output_config?.effort).toBe('low');
+  });
+
+  it('lê a resposta com o schema do rótulo; fora do schema é erro', async () => {
+    const { impl, sent } = fakeFetch([
+      json(200, message({ content: [{ type: 'text', text: JSON.stringify(rotulo) }] })),
+    ]);
+    const result = await readLabel(photo.image, {
+      client: createAnthropicClient('chave-de-teste', impl),
+      model: 'claude-sonnet-5-5',
+    });
+    expect(result.label).toEqual(rotulo);
+    expect(result.usage).toMatchObject({ inputTokens: 3000, outputTokens: 900 });
+    expect(sent).toHaveLength(1);
+    // Um prato não serve como rótulo.
+    expect(() => readLabelResponse(message() as never)).toThrow('Resposta fora do schema.');
   });
 });
 

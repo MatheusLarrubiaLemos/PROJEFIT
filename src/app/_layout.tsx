@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DatabaseProvider } from '@/db/database-provider';
 import { useProfile } from '@/features/profile/use-profile';
 import { NotificationSetup } from '@/features/reminders/notification-setup';
-import { isScanPick } from '@/features/scanner/pick';
+import { isFromScanner, isScanPick } from '@/features/scanner/pick';
 import { t } from '@/i18n';
 import { useColorScheme } from '@/ui/hooks/use-color-scheme';
 import { palettes } from '@/ui/theme';
@@ -68,6 +68,10 @@ function RootStack() {
             name="scanner/descrever"
             options={{ presentation: 'modal', title: t.scanner.describeTitle }}
           />
+          <Stack.Screen
+            name="scanner/rotulo"
+            options={{ presentation: 'modal', title: t.foodForm.labelTitle }}
+          />
           <Stack.Screen name="perfil/editar" options={{ title: t.profile.editTitle }} />
           <Stack.Screen
             name="diario/adicionar"
@@ -81,7 +85,28 @@ function RootStack() {
               title: t.diary.searchTitle,
             })}
           />
-          <Stack.Screen name="diario/alimento/[id]" options={{ title: t.diary.detailTitle }} />
+          {/* Produto lido, rótulo ou cadastro à mão abertos pelo scanner: modal por cima dele. */}
+          <Stack.Screen
+            name="diario/alimento/[id]"
+            options={({ route }) => ({
+              presentation: isFromScanner(route.params) ? 'modal' : 'card',
+              title: t.diary.detailTitle,
+            })}
+          />
+          <Stack.Screen
+            name="diario/novo-alimento"
+            options={({ route }) => ({
+              presentation: isFromScanner(route.params) ? 'modal' : 'card',
+              title: t.foodForm.newTitle,
+            })}
+          />
+          <Stack.Screen
+            name="diario/editar-alimento/[id]"
+            options={({ route }) => ({
+              presentation: isFromScanner(route.params) ? 'modal' : 'card',
+              title: t.foodForm.editTitle,
+            })}
+          />
           <Stack.Screen name="diario/item/[id]" options={{ title: t.diary.editTitle }} />
           <Stack.Screen name="diario/rapido" options={{ title: t.diary.quickTitle }} />
           <Stack.Screen

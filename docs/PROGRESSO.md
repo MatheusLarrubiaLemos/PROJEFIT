@@ -311,6 +311,7 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
   Variáveis no servidor: `ANTHROPIC_API_KEY`, `APP_TOKEN` (o mesmo em `EXPO_PUBLIC_APP_TOKEN`) e, opcional, `USDA_API_KEY`. Modelo do scanner: `SCAN_MODEL` (`claude-sonnet-5-5` ou `claude-haiku-5-5`).
   - Diário → "Escanear" → foto de um prato → Revisar → Salvar.
   - Aba "Descrever": "arroz, feijão, um bife e salada".
+
 - Avaliação: coloque ≥ 10 fotos em `eval/photos/`, preencha `eval/expected.csv` (modelo em `eval/expected.example.csv`) e rode:
 
   ```bash
@@ -323,4 +324,78 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
   - Falta: `eval:scan` com ≥ 10 fotos do usuário (Sonnet × Haiku), com os resultados nesta seção.
   - Falta o "pronto da fase" no celular: prato feito → ≥ 3 itens com gramas plausíveis, salvar e ver no diário e na pizza, latência típica < 10 s.
   - Depois da avaliação, confirmar com o usuário o modelo padrão do scanner (PLANO, "Decisões a confirmar").
-- As abas "Código de barras" e "Rótulo" mostram "Chega numa próxima versão" até a Fase 7.
+- As abas "Código de barras" e "Rótulo" passaram a funcionar na Fase 7.
+
+## Fase 7 — Código de barras e rótulo 🟡 código pronto, falta o teste no celular e a chave da Anthropic (03/12/2026)
+
+**Feito**
+
+- **Código de barras (§7.8):**
+  - Leitura pela câmera de EAN-13, EAN-8, UPC-A e UPC-E, com o dígito verificador conferido. O UPC-E é expandido e o GTIN-14 de caixa vira o EAN-13 (D-093).
+  - Leitura repetida não reabre o produto: o mesmo código só conta depois de 2 s fora do quadro. Leitura aceita vibra.
+  - "Digitar o código" quando a câmera não lê, ou sem permissão.
+  - Busca primeiro no aparelho (cache) e depois no **Open Food Facts**, direto do celular, com prazo de 10 s. O produto encontrado fica salvo e abre sem internet.
+  - Sem internet, tempo esgotado ou OFF fora do ar: mensagem e "Tentar de novo". "Cancelar" durante a busca.
+- **Open Food Facts → alimento (§6.3, §6.7):**
+  - Unidades convertidas para o catálogo (sódio, vitaminas, minerais), kJ → kcal e sal → sódio quando falta o valor direto. Base 100 g ou 100 mL.
+  - Porções (a declarada e a embalagem inteira).
+  - **Selos da lupa** calculados pelo app (IN 75/2020) e **NOVA 4**, com a recomendação do Guia Alimentar.
+  - Foto do produto e atribuição "Dados: Open Food Facts (ODbL)" (D-094).
+  - Produto sem calorias → "Fotografar o rótulo" ou "Preencher à mão". Se o OFF só tiver os valores do **preparado** (ex.: achocolatado com leite), dá para usá-los, com a base do preparo (100 mL; D-095).
+- **Rótulo pela IA (§7.5, §7.9):**
+  - O modo `label` do `/api/analyze` agora funciona: prompt próprio, só a coluna por 100 g/100 mL, "ilegível" quando não dá para ler. Mesmos limites e segurança do modo foto (D-097).
+  - Tela do rótulo: foto (câmera ou galeria) → leitura → **formulário preenchido para conferir** → salvar como alimento `label:<uuid>`, com o código de barras quando veio de "não encontrado".
+  - Erro: "Tentar de novo". Ilegível: "Tirar outra foto" ou "Preencher à mão".
+- **Formulário do alimento** (rótulo, cadastro à mão e "Corrigir dados" de produtos do OFF, de rótulo e criados à mão):
+  - As linhas da tabela brasileira (RDC 429/2020), base, porção e faixas vindas de `src/core/ranges.ts` (D-098).
+  - **Aviso ao vivo** quando as kcal não batem com 4P + 4C + 9G (±20% ou 10 kcal; D-096), também no detalhe do alimento.
+- **Navegação:** produto, cadastro e correção abertos pelo scanner são modais. "Código de barras" na tela "Adicionar" abre o scanner já nessa aba (D-099).
+- **Testes:** 481 (58 suítes), `src/core` com **100%**.
+  - Normalização do OFF conferida com **9 respostas reais** salvas em `src/core/__tests__/fixtures/off`, entre elas: leite integral (por 100 mL); refrigerante cadastrado "por 100 g" com embalagem de 2 L (vira 100 mL); leite condensado ("alto em açúcar adicionado"); achocolatado (só preparado, por 100 mL); "não encontrado".
+  - GTIN: verificador, as quatro regras de expansão do UPC-E, UPC-A, GTIN-14 e o tipo informado pela câmera.
+  - Servidor: modo `label` com a leitura **simulada** de um rótulo de leite condensado (fixture): calorias que batem e que não batem, ilegível, sem chave, imagem inválida e erros do modelo.
+  - Telas (12 cenários): encontrado e leitura repetida; voltar sem reabrir; cache sem internet; preparado; sem internet e "Tentar de novo"; cancelar com a rede travada; correção sem macros; digitar; não encontrado → à mão → corrigir com aviso de kcal; atalho de "Adicionar"; rótulo → formulário → salvar → o código passa a abrir o alimento; ilegível; sem chave e "Tentar de novo".
+- **Conferido na web** (360 dp, claro e escuro), com o OFF interceptado pelos **JSONs reais** das fixtures e a leitura do rótulo **simulada**:
+  - fluxo inteiro, do código digitado até "Adicionar ao diário";
+  - rótulo salvo e reaberto pelo código **sem consultar o OFF** (cache);
+  - preparado salvo por 100 mL;
+  - sem internet e "Tentar de novo".
+
+  O console só teve os erros esperados (404 do "não encontrado", 401 do servidor e falta de internet). O servidor real respondeu 401 "O servidor não reconheceu o app", porque o servidor de desenvolvimento daqui não tem `APP_TOKEN` e falha fechado (D-082). Ajustes vistos: botões com texto longo quebravam a linha alinhados à esquerda; o achocolatado preparado era gravado por 100 g em vez de 100 mL.
+
+- **Revisão independente** (`/code-review`): 10 achados; 9 corrigidos, 1 mantido por decisão.
+  - Nomes longos do OFF impediam salvar a correção.
+  - Porções antigas ficavam na unidade errada depois de trocar g ↔ mL.
+  - Corrigir um produto do OFF exigia macros que ele nunca teve.
+  - O cabeçalho User-Agent podia quebrar a consulta ao OFF na web.
+  - O detalhe do alimento mantinha a porção antiga depois de corrigir.
+  - Favoritar mudava qual alimento um código abria.
+  - O aviso de "buscando" impedia fechar o scanner (agora há "Cancelar").
+  - Faixas de nutrientes definidas fora de `src/core`.
+  - Avisos do servidor sobre o rótulo eram guardados e nunca mostrados (agora a conta é refeita ao vivo no formulário).
+  - Mantido: UPC-E digitado à mão pode ser lido como EAN-8 (D-093).
+
+**Como testar**
+
+- `npm run check`.
+- Rodar o app (com a chave no `.env` para o rótulo; o código de barras não precisa dela):
+
+  ```bash
+  npx expo start
+  ```
+
+  - Diário → "Escanear" → aba "Código de barras" → aponte para um produto da casa. Confira os valores por 100 g com a embalagem.
+  - "Digitar": `7891000412855` (achocolatado, só valores do preparado) ou `7890000000000` (não encontrado → "Fotografar o rótulo").
+  - Aba "Rótulo": foto da tabela nutricional → conferir → salvar.
+
+**Pendências / observações**
+
+- **Pronto da fase, no celular** (ver `docs/JUNTOS.md`):
+  - um produto brasileiro da casa com os valores por 100 g iguais aos da embalagem;
+  - a foto de um rótulo gerando um alimento com os mesmos valores impressos. Depende da chave da Anthropic (Fase 6).
+
+  Até aqui, o OFF foi testado com respostas reais gravadas e a leitura do rótulo com uma resposta simulada.
+
+- O leitor de código na web baixa o WASM do zxing de uma CDN que esta sessão não alcança. Na conferência ele foi servido do `node_modules`. No Android o leitor é nativo.
+- Sem o e-mail de contato (D-003), o app se identifica ao OFF só como `ProjeFit/<versão>`.
+- "Meus alimentos" e "Criar alimento" fora do scanner ficam para a Fase 9 (reaproveitando o mesmo formulário).

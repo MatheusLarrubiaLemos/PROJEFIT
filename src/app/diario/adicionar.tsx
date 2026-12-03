@@ -80,7 +80,9 @@ export default function AddToDiaryScreen() {
         icon="barcode-scan"
         title={o.barcode}
         description={h.barcode}
-        onPress={() => router.replace({ pathname: '/scanner', params })}
+        onPress={() =>
+          router.replace({ pathname: '/scanner', params: { ...params, tab: 'barcode' } })
+        }
         testID="add-barcode"
       />
     </Screen>

@@ -6,6 +6,7 @@
  */
 import type { NutrientMap } from '@/core/nutrients';
 import { scaleNutrients, sumNutrients } from '@/core/portion';
+import { AMOUNT_RANGE } from '@/core/ranges';
 import type { BASIS, CONFIDENCE, FOOD_SOURCES, FoodRow } from '@/db/schema';
 import type { AnalyzeResponse, ScannedItem } from '@/server/contract';
 
@@ -38,8 +39,8 @@ export interface ReviewItem {
   options: FoodChoice[];
 }
 
-/** Mesma faixa que o servidor aceita (§7.4). */
-export const AMOUNT_LIMITS = { min: 1, max: 2000 } as const;
+/** Mesma faixa que o servidor aceita (§7.5). */
+export const AMOUNT_LIMITS = AMOUNT_RANGE;
 export const AMOUNT_STEP = 10;
 export const MULTIPLIERS = [0.5, 1, 1.5, 2] as const;
 /** Sem porção conhecida, um alimento adicionado à mão começa com 100 g/mL. */

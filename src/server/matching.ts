@@ -4,6 +4,7 @@
  */
 import type { NutrientMap } from '@/core/nutrients';
 import { scaleNutrients } from '@/core/portion';
+import { KCAL_PER_100_RANGE } from '@/core/ranges';
 import {
   createSearchIndex,
   search,
@@ -35,8 +36,6 @@ export const TACO_ACCEPT_SCORE = 0.6;
 /** Alternativas da TACO só a partir desta pontuação (abaixo disso são ruído). */
 export const ALTERNATIVE_MIN_SCORE = 0.3;
 export const MAX_ALTERNATIVES = 3;
-/** Energia plausível por 100 g/mL (§7.4): fora disso o valor da fonte é descartado. */
-export const KCAL_PER_100_RANGE = { min: 0, max: 900 } as const;
 
 interface TacoDoc extends SearchDoc {
   per100: NutrientMap;

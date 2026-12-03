@@ -50,9 +50,11 @@ const styles = StyleSheet.create({
   button: {
     minHeight: minTouchTarget + 4,
     paddingHorizontal: spacing.three,
+    // Rótulo longo (ou fonte grande do sistema) quebra em duas linhas, centralizadas.
+    paddingVertical: spacing.one,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: fontSize.body, fontWeight: '600' },
+  label: { fontSize: fontSize.body, fontWeight: '600', textAlign: 'center' },
 });

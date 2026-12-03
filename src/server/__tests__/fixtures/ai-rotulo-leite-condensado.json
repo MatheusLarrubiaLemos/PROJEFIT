@@ -1,0 +1,21 @@
+{
+  "legible": true,
+  "product_name": "Leite condensado",
+  "brand": "Piracanjuba",
+  "basis": "g",
+  "serving_size": 20,
+  "serving_description": "1 colher de sopa",
+  "per_100": {
+    "energy_kcal": 305,
+    "carbs_g": 55,
+    "total_sugars_g": 55,
+    "added_sugars_g": 45,
+    "protein_g": 8,
+    "fat_g": 6,
+    "sat_fat_g": 4,
+    "trans_fat_g": 0,
+    "fiber_g": 0,
+    "sodium_mg": 125
+  },
+  "other_nutrients": [{ "name_pt": "Cálcio", "amount": 300, "unit": "mg" }]
+}

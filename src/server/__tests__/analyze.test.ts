@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import pratoFeito from './fixtures/ai-prato-feito.json';
+import rotuloLeiteCondensado from './fixtures/ai-rotulo-leite-condensado.json';
 import semComida from './fixtures/ai-sem-comida.json';
 import usdaQuinoa from './fixtures/usda-quinoa.json';
 
@@ -12,14 +13,21 @@ import { t } from '@/i18n';
 import {
   analyzeDepsFromEnv,
   createAnalyzeHandler,
+  labelWarnings,
   MAX_BODY_BYTES,
   type AnalyzeDeps,
   type ScanLog,
 } from '../analyze';
-import { ScanError, type ScanInput, type ScanResult } from '../claude';
-import { AnalyzeErrorSchema, AnalyzeResponseSchema, type AnalyzeResponse } from '../contract';
+import { ScanError, type ImageInput, type ScanInput, type ScanResult } from '../claude';
+import {
+  AnalyzeErrorSchema,
+  AnalyzeResponseSchema,
+  LabelResponseSchema,
+  type AnalyzeResponse,
+  type LabelExtraction,
+} from '../contract';
 import { createTacoIndex } from '../matching';
-import { PROMPT_VERSION } from '../prompts';
+import { LABEL_PROMPT_VERSION, PROMPT_VERSION } from '../prompts';
 import { createRateLimiter } from '../rate-limit';
 import { MAX_IMAGE_BYTES, type MealAnalysis } from '../schemas';
 import type { UsdaFood } from '../usda';
@@ -333,9 +341,9 @@ describe('POST /api/analyze — outros casos', () => {
       'invalid_request',
     );
     await expectError(
-      await handler(request({ ...photoBody(), mode: 'label' })),
+      await handler(request({ mode: 'label', localTime: LOCAL_TIME })),
       400,
-      'unsupported_mode',
+      'invalid_request',
     );
   });
 
@@ -375,10 +383,93 @@ describe('POST /api/analyze — outros casos', () => {
   });
 });
 
+describe('POST /api/analyze — rótulo (§7.9, leitura simulada)', () => {
+  const labelBody = () => ({ ...photoBody(), mode: 'label' });
+  const read = (label: LabelExtraction) => async () => ({
+    label,
+    model: 'claude-sonnet-5-5',
+    usage,
+  });
+  const rotulo = rotuloLeiteCondensado as LabelExtraction;
+
+  it('devolve a leitura como veio, sem avisos quando as calorias batem', async () => {
+    const images: ImageInput[] = [];
+    const { handler, logs } = setup({
+      readLabel: async (image) => {
+        images.push(image);
+        return { label: rotulo, model: 'claude-sonnet-5-5', usage };
+      },
+    });
+    const response = await handler(request(labelBody()));
+    expect(response.status).toBe(200);
+    const body = LabelResponseSchema.parse(await response.json());
+    expect(body).toMatchObject({
+      scanId: 'id-1',
+      label: rotulo,
+      warnings: [],
+      model: 'claude-sonnet-5-5',
+      promptVersion: LABEL_PROMPT_VERSION,
+      usage,
+    });
+    expect(images).toEqual([{ data: jpegBase64, mediaType: 'image/jpeg' }]);
+    // Log só com metadados (sem a imagem).
+    expect(logs).toEqual([
+      expect.objectContaining({ scanId: 'id-1', mode: 'label', status: 200, costUsd: 0.015 }),
+    ]);
+    expect(JSON.stringify(logs)).not.toContain(jpegBase64);
+  });
+
+  it('calorias que não batem com 4P + 4C + 9G (±20%) → aviso', async () => {
+    // Valores de porção (20 g) no lugar dos de 100 g, só nos macros: 61 kcal contra 305.
+    const wrong = {
+      ...rotulo,
+      per_100: { ...rotulo.per_100, carbs_g: 11, protein_g: 1.6, fat_g: 1.2 },
+    };
+    const { handler } = setup({ readLabel: read(wrong) });
+    const body = LabelResponseSchema.parse(await (await handler(request(labelBody()))).json());
+    expect(body.warnings).toEqual([t.barcode.energyMismatch('305', '61')]);
+  });
+
+  it('rótulo ilegível: sem avisos (o app pede outra foto)', async () => {
+    const { handler } = setup({ readLabel: read({ ...rotulo, legible: false }) });
+    const body = LabelResponseSchema.parse(await (await handler(request(labelBody()))).json());
+    expect(body).toMatchObject({ warnings: [], label: { legible: false } });
+  });
+
+  it('sem a chave da Anthropic → 502; imagem inválida → 400; erro do modelo → 504/502', async () => {
+    await expectError(await setup().handler(request(labelBody())), 502, 'ai_not_configured');
+    const { handler } = setup({ readLabel: read(rotulo) });
+    await expectError(
+      await handler(
+        request({ ...labelBody(), image: { data: pngBase64, mediaType: 'image/jpeg' } }),
+      ),
+      400,
+      'invalid_image',
+    );
+    const timeout = setup({
+      readLabel: async () => {
+        throw new ScanError('timeout', 'tempo');
+      },
+    });
+    await expectError(await timeout.handler(request(labelBody())), 504, 'timeout');
+    const broken = setup({
+      readLabel: async () => {
+        throw new Error('falha qualquer');
+      },
+    });
+    await expectError(await broken.handler(request(labelBody())), 502, 'ai_error');
+  });
+
+  it('labelWarnings usa a regra do motor', () => {
+    expect(labelWarnings(rotulo)).toEqual([]);
+  });
+});
+
 describe('dependências a partir do ambiente', () => {
   it('sem ANTHROPIC_API_KEY o scanner fica desligado; o token é aparado', () => {
     const deps = analyzeDepsFromEnv({ APP_TOKEN: '  abc  ' });
     expect(deps.scan).toBeNull();
+    expect(deps.readLabel).toBeNull();
     expect(deps.appToken).toBe('abc');
     expect(analyzeDepsFromEnv({ APP_TOKEN: '   ' }).appToken).toBeUndefined();
   });
@@ -386,6 +477,7 @@ describe('dependências a partir do ambiente', () => {
   it('com chave, o scanner existe (nenhuma chamada é feita aqui)', () => {
     const deps = analyzeDepsFromEnv({ ANTHROPIC_API_KEY: 'k', APP_TOKEN: 't' });
     expect(deps.scan).toEqual(expect.any(Function));
+    expect(deps.readLabel).toEqual(expect.any(Function));
     expect(deps.tacoIndex()).toBe(deps.tacoIndex());
   });
 });
