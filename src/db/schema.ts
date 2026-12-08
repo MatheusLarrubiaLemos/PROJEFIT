@@ -16,12 +16,14 @@ export const ACTIVITY_LEVELS = ['inactive', 'low_active', 'active', 'very_active
 export const GOALS = ['lose', 'maintain'] as const;
 export const ENERGY_METHODS = ['eer2023', 'mifflin'] as const;
 export const MACRO_PRESETS = ['balanced', 'high_protein', 'high_carb', 'custom'] as const;
-export const FOOD_SOURCES = ['taco', 'off', 'usda', 'custom', 'label', 'ai'] as const;
+export const FOOD_SOURCES = ['taco', 'off', 'usda', 'custom', 'label', 'ai', 'recipe'] as const;
 export const BASIS = ['g', 'ml'] as const;
 export const MEAL_CODES = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 export const CONFIDENCE = ['alta', 'media', 'baixa'] as const;
 export const SCAN_MODES = ['photo', 'text', 'label', 'barcode'] as const;
 export const SCAN_STATUS = ['ok', 'error', 'not_food'] as const;
+export const RECIPE_KINDS = ['meal', 'recipe'] as const;
+export const QUEUE_STATUS = ['pending', 'error'] as const;
 
 export interface Serving {
   label: string;
@@ -150,6 +152,61 @@ export const settings = sqliteTable('settings', {
   value: text('value', { mode: 'json' }).$type<unknown>(),
 });
 
+/** Dias marcados como "completo" (§8.3): entram na calibração do gasto (§5.7). */
+export const diaryDays = sqliteTable('diary_days', {
+  date: text('date').primaryKey(),
+  completedAt: text('completed_at').notNull(),
+});
+
+/**
+ * Refeições salvas e receitas (Fase 9). `meal`: os itens voltam ao diário como estão. `recipe`:
+ * vira o alimento `recipe:<id>`, com os valores por 100 g do rendimento.
+ */
+export const recipes = sqliteTable('recipes', {
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: RECIPE_KINDS }).notNull(),
+  name: text('name').notNull(),
+  /** Receita: peso final pronto, em g; `null` = soma dos ingredientes. */
+  yieldG: real('yield_g'),
+  /** Receita: em quantas porções o rendimento se divide. */
+  portions: integer('portions'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+/** Itens de uma refeição salva ou ingredientes de uma receita, com a cópia dos nutrientes. */
+export const recipeItems = sqliteTable(
+  'recipe_items',
+  {
+    id: text('id').primaryKey(),
+    recipeId: text('recipe_id').notNull(),
+    position: integer('position').notNull(),
+    foodId: text('food_id'),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    amount: real('amount').notNull(),
+    unit: text('unit', { enum: BASIS }).notNull(),
+    servingLabel: text('serving_label'),
+    nutrients: text('nutrients', { mode: 'json' }).$type<NutrientMap>().notNull(),
+    source: text('source').notNull(),
+  },
+  (t) => [index('recipe_items_recipe_idx').on(t.recipeId)],
+);
+
+/** Fotos de prato esperando análise (sem internet ou com erro), Fase 9. */
+export const scanQueue = sqliteTable('scan_queue', {
+  id: text('id').primaryKey(),
+  createdAt: text('created_at').notNull(),
+  date: text('date').notNull(),
+  meal: text('meal', { enum: MEAL_CODES }).notNull(),
+  /** JPEG já reduzido (o mesmo que iria para a análise). */
+  imageBase64: text('image_base64').notNull(),
+  width: integer('width').notNull(),
+  height: integer('height').notNull(),
+  status: text('status', { enum: QUEUE_STATUS }).notNull().default('pending'),
+  error: text('error'),
+});
+
 export type ProfileRow = typeof profile.$inferSelect;
 export type NewProfile = typeof profile.$inferInsert;
 export type WeightEntry = typeof weightEntries.$inferSelect;
@@ -160,3 +217,7 @@ export type LogEntry = typeof logEntries.$inferSelect;
 export type NewLogEntry = typeof logEntries.$inferInsert;
 export type ScanRow = typeof scans.$inferSelect;
 export type WaterEntry = typeof waterEntries.$inferSelect;
+export type RecipeRow = typeof recipes.$inferSelect;
+export type RecipeItemRow = typeof recipeItems.$inferSelect;
+export type NewRecipeItem = typeof recipeItems.$inferInsert;
+export type QueueRow = typeof scanQueue.$inferSelect;

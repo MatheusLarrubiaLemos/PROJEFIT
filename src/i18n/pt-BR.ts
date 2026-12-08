@@ -408,6 +408,14 @@ export const ptBR = {
       barcode: 'Leia o código de barras de um produto.',
     },
     copied: (n: number) => `${plural(n, 'item copiado', 'itens copiados')} do dia anterior.`,
+    completeDay: {
+      hint: 'Registrou tudo o que comeu neste dia? Marque-o como completo: os dias completos ajustam o cálculo do seu gasto.',
+      mark: 'Marcar dia como completo',
+      done: 'Dia completo',
+      doneA11y: 'Dia marcado como completo',
+      doneHint: 'Este dia entra na calibração do seu gasto.',
+      unmark: 'Desmarcar',
+    },
     nothingToCopy: 'O dia anterior não tem nada registrado.',
     // busca (§8.5)
     searchTitle: 'Buscar alimento',
@@ -427,6 +435,7 @@ export const ptBR = {
       custom: 'Meu alimento',
       label: 'Rótulo',
       ai: 'IA',
+      recipe: 'Receita',
     },
     // detalhe (§8.5)
     detailTitle: 'Alimento',
@@ -488,6 +497,22 @@ export const ptBR = {
       'Limite da OMS para açúcares livres; conta o açúcar adicionado informado nos rótulos.',
   },
   progress: {
+    adaptive: {
+      title: 'Calibração do gasto',
+      requirements: (share: string, weighings: string) =>
+        `Com 3 a 4 semanas de registro, o app compara o que você comeu com a tendência do seu peso e sugere o seu gasto real. Precisa de pelo menos ${share} dos dias marcados como completos no diário e ${weighings} pesagens no período.`,
+      progress: (days: number, weighings: number) =>
+        `Nos últimos 28 dias: ${plural(days, 'dia completo', 'dias completos')} e ${plural(weighings, 'pesagem', 'pesagens')}.`,
+      suggestion: (value: string) => `Seu gasto real parece ser ~${value}.`,
+      basis: (intake: string, days: number, change: string, trendDays: number, formula: string) =>
+        `Média de ${intake} em ${plural(days, 'dia completo', 'dias completos')}; tendência do peso: ${change} em ${plural(trendDays, 'dia', 'dias')}. A fórmula dá ${formula}.`,
+      clamped: (observed: string, limit: string) =>
+        `A conta deu ${observed}, mais de ${limit} longe da fórmula; a sugestão ficou no limite. Confira se os dias marcados estão completos.`,
+      accept: (value: string) => `Usar ${value}`,
+      inUse: (value: string, formula: string) =>
+        `Em uso: ${value}, calibrado pelo seu histórico (a fórmula dá ${formula}).`,
+      revert: 'Voltar à fórmula',
+    },
     rapidLoss: (pct: string) =>
       `Seu peso caiu mais de ${pct} por semana nas últimas 2 semanas. Perda rápida assim merece atenção: procure um profissional de saúde.`,
     chartTitle: 'Peso',

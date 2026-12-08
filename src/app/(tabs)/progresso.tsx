@@ -17,6 +17,7 @@ import type { IsoDate } from '@/core/types';
 import type { GoalForecast } from '@/core/weight-trend';
 import type { ProfileRow } from '@/db/schema';
 import { spokenShares } from '@/features/diary/day-slices';
+import { AdaptiveCard } from '@/features/progress/adaptive-card';
 import { useIntakeProgress, useWeightProgress } from '@/features/progress/use-progress';
 import { StatTile } from '@/features/progress/stat-tile';
 import { weekMacroSlices } from '@/features/progress/week-slices';
@@ -53,7 +54,15 @@ export default function ProgressScreen() {
   const today = useToday();
   const overview = useProfileOverview();
   if (!overview) return null;
-  return <Progress profile={overview.profile} targets={overview.targets} today={today} />;
+  return (
+    <Progress
+      profile={overview.profile}
+      targets={overview.targets}
+      ageYears={overview.ageYears}
+      weightKg={overview.weightKg}
+      today={today}
+    />
+  );
 }
 
 function forecastText(forecast: GoalForecast | null, today: IsoDate): string {
@@ -72,10 +81,14 @@ function signedKg(kg: number | null, decimals = 1): string {
 function Progress({
   profile,
   targets,
+  ageYears,
+  weightKg,
   today,
 }: {
   profile: ProfileRow;
   targets: DailyTargets | null;
+  ageYears: number;
+  weightKg: number | null;
   today: IsoDate;
 }) {
   const colors = useTheme();
@@ -207,6 +220,9 @@ function Progress({
         ) : null}
 
         {targets ? <BmiCard targets={targets} /> : null}
+        {weightKg !== null ? (
+          <AdaptiveCard profile={profile} ageYears={ageYears} weightKg={weightKg} today={today} />
+        ) : null}
 
         <Card title={t.progress.caloriesTitle} testID="calories-card">
           <SegmentedControl

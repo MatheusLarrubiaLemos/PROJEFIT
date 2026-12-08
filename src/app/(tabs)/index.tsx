@@ -10,6 +10,7 @@ import { mutate } from '@/db/live';
 import type { LogEntry } from '@/db/schema';
 import { addWaterMl, removeEntry, restoreEntry, undoLastWater } from '@/features/diary/actions';
 import { CalorieCard } from '@/features/diary/calorie-card';
+import { CompleteDayCard } from '@/features/diary/complete-day-card';
 import { DateSelector } from '@/features/diary/date-selector';
 import { DayPieCard } from '@/features/diary/day-pie-card';
 import { HighlightsCard } from '@/features/diary/highlights-card';
@@ -83,6 +84,7 @@ export default function TodayScreen() {
           onUndo={() => mutate(db, (d) => undoLastWater(d, date))}
         />
         {targets ? <HighlightsCard summary={summary} targets={targets} /> : null}
+        <CompleteDayCard date={date} hasItems={entries.length > 0} />
         <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>{t.disclaimer}</Text>
       </Screen>
       <ToastHost />
