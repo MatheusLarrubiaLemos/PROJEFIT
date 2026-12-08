@@ -15,7 +15,7 @@ import type { AnalyzeResponse, LabelResponse } from '@/server/contract';
 
 import { itemNutrients, servingLabelFor, type ReviewItem } from './review';
 
-const DEVICE_ID_KEY = 'scanner.deviceId';
+export const DEVICE_ID_KEY = 'scanner.deviceId';
 
 /** Identificador aleatório do aparelho, criado uma vez (limite de uso no servidor, §7.10). */
 export function getDeviceId(db: AppDb): string {

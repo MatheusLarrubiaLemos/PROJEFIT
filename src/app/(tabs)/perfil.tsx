@@ -1,3 +1,6 @@
+import { StyleSheet, View } from 'react-native';
+
+import { DataCard } from '@/features/data/data-card';
 import { DevPanel } from '@/features/dev/dev-panel';
 import { BmiCard } from '@/features/profile/bmi-card';
 import {
@@ -13,6 +16,7 @@ import { RemindersCard } from '@/features/reminders/reminders-card';
 import { t } from '@/i18n';
 import { Banner } from '@/ui/components/banner';
 import { Screen } from '@/ui/components/screen';
+import { ToastHost } from '@/ui/toast';
 
 /**
  * Perfil (§8.8): dados, IMC (OMS), metas recalculadas, método de energia e macros. Sem nenhuma
@@ -23,21 +27,27 @@ export default function ProfileScreen() {
   if (!data) return null;
   const { profile, ageYears, weightKg, targets } = data;
   return (
-    <Screen testID="profile-screen">
-      <ProfileDataCard profile={profile} ageYears={ageYears} weightKg={weightKg} />
-      {targets && weightKg !== null ? (
-        <>
-          <BmiCard targets={targets} />
-          <TargetsSummary targets={targets} profile={profile} weightKg={weightKg} />
-        </>
-      ) : null}
-      <EnergyMethodPicker profile={profile} />
-      <MacroPresetPicker profile={profile} />
-      <MealsPreferences profile={profile} />
-      <ScannerPreferences profile={profile} />
-      <RemindersCard />
-      {__DEV__ ? <DevPanel /> : null}
-      <Banner message={t.disclaimer} />
-    </Screen>
+    <View style={styles.flex}>
+      <Screen testID="profile-screen">
+        <ProfileDataCard profile={profile} ageYears={ageYears} weightKg={weightKg} />
+        {targets && weightKg !== null ? (
+          <>
+            <BmiCard targets={targets} />
+            <TargetsSummary targets={targets} profile={profile} weightKg={weightKg} />
+          </>
+        ) : null}
+        <EnergyMethodPicker profile={profile} />
+        <MacroPresetPicker profile={profile} />
+        <MealsPreferences profile={profile} />
+        <ScannerPreferences profile={profile} />
+        <RemindersCard />
+        <DataCard />
+        {__DEV__ ? <DevPanel /> : null}
+        <Banner message={t.disclaimer} />
+      </Screen>
+      <ToastHost />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({ flex: { flex: 1 } });

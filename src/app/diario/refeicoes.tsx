@@ -28,7 +28,7 @@ import { useOnce } from '@/ui/hooks/use-once';
 import { useTheme } from '@/ui/hooks/use-theme';
 import { useToday } from '@/ui/hooks/use-today';
 import { fontSize, minTouchTarget, radius, spacing } from '@/ui/theme';
-import { useToast } from '@/ui/toast';
+import { ToastHost, useToast } from '@/ui/toast';
 
 const summaryOf = (items: readonly { nutrients: NutrientMap }[]) =>
   t.diary.savedMeals.summary(
@@ -85,74 +85,83 @@ export default function SavedMealsScreen() {
   };
 
   return (
-    <Screen testID="saved-meals-screen">
-      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        {`${t.diary.meals[meal]} · ${formatDayLabel(date, today)}`}
-      </Text>
-      {saved.length === 0 ? (
-        <Text style={[styles.empty, { color: colors.textSecondary }]} testID="saved-meals-empty">
-          {s.empty}
+    <View style={styles.flex}>
+      <Screen testID="saved-meals-screen">
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          {`${t.diary.meals[meal]} · ${formatDayLabel(date, today)}`}
         </Text>
-      ) : (
-        <View style={styles.list}>
-          {saved.map((recipe) => (
-            <View
-              key={recipe.id}
-              style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Pressable
-                onPress={() => add(recipe)}
-                accessibilityRole="button"
-                accessibilityLabel={`${recipe.name}. ${summaryOf(recipe.items)}`}
-                style={({ pressed }) => [styles.rowMain, { opacity: pressed ? 0.85 : 1 }]}
-                testID={`saved-meal-${recipe.id}`}>
-                <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
-                  {recipe.name}
-                </Text>
-                <Text style={[styles.meta, { color: colors.textSecondary }]}>
-                  {summaryOf(recipe.items)}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => remove(recipe)}
-                accessibilityRole="button"
-                accessibilityLabel={s.delete(recipe.name)}
-                hitSlop={8}
-                style={styles.icon}
-                testID={`saved-meal-delete-${recipe.id}`}>
-                <MaterialCommunityIcons
-                  name="trash-can-outline"
-                  size={22}
-                  color={colors.textSecondary}
-                />
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      )}
-      {current.length > 0 ? (
-        <Card title={s.saveTitle(t.diary.meals[meal].toLowerCase())} testID="saved-meals-save-card">
-          <Text style={[styles.meta, { color: colors.textSecondary }]}>
-            {`${s.saveHint} ${summaryOf(current)}`}
+        {saved.length === 0 ? (
+          <Text style={[styles.empty, { color: colors.textSecondary }]} testID="saved-meals-empty">
+            {s.empty}
           </Text>
-          <TextField
-            label={s.nameLabel}
-            value={name}
-            onChangeText={(v) => {
-              setName(v);
-              setError(undefined);
-            }}
-            error={error}
-            maxLength={60}
-            testID="saved-meal-name"
-          />
-          <Button label={s.save} onPress={save} testID="saved-meal-save" />
-        </Card>
-      ) : null}
-    </Screen>
+        ) : (
+          <View style={styles.list}>
+            {saved.map((recipe) => (
+              <View
+                key={recipe.id}
+                style={[
+                  styles.row,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}>
+                <Pressable
+                  onPress={() => add(recipe)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${recipe.name}. ${summaryOf(recipe.items)}`}
+                  style={({ pressed }) => [styles.rowMain, { opacity: pressed ? 0.85 : 1 }]}
+                  testID={`saved-meal-${recipe.id}`}>
+                  <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
+                    {recipe.name}
+                  </Text>
+                  <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                    {summaryOf(recipe.items)}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => remove(recipe)}
+                  accessibilityRole="button"
+                  accessibilityLabel={s.delete(recipe.name)}
+                  hitSlop={8}
+                  style={styles.icon}
+                  testID={`saved-meal-delete-${recipe.id}`}>
+                  <MaterialCommunityIcons
+                    name="trash-can-outline"
+                    size={22}
+                    color={colors.textSecondary}
+                  />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
+        {current.length > 0 ? (
+          <Card
+            title={s.saveTitle(t.diary.meals[meal].toLowerCase())}
+            testID="saved-meals-save-card">
+            <Text style={[styles.meta, { color: colors.textSecondary }]}>
+              {`${s.saveHint} ${summaryOf(current)}`}
+            </Text>
+            <TextField
+              label={s.nameLabel}
+              value={name}
+              onChangeText={(v) => {
+                setName(v);
+                setError(undefined);
+              }}
+              error={error}
+              maxLength={60}
+              testID="saved-meal-name"
+            />
+            <Button label={s.save} onPress={save} testID="saved-meal-save" />
+          </Card>
+        ) : null}
+      </Screen>
+      <ToastHost />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   subtitle: { fontSize: fontSize.body },
   empty: { fontSize: fontSize.body, textAlign: 'center', paddingVertical: spacing.three },
   list: { gap: spacing.one },

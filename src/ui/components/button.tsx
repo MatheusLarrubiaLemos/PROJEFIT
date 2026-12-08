@@ -6,7 +6,7 @@ import { fontSize, minTouchTarget, radius, spacing } from '@/ui/theme';
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   disabled?: boolean;
   accessibilityHint?: string;
   testID?: string;
@@ -24,11 +24,19 @@ export function Button({
   const background =
     variant === 'primary'
       ? colors.primary
-      : variant === 'secondary'
-        ? colors.surfaceAlt
-        : 'transparent';
+      : variant === 'danger'
+        ? colors.danger
+        : variant === 'secondary'
+          ? colors.surfaceAlt
+          : 'transparent';
   const foreground =
-    variant === 'primary' ? colors.onPrimary : variant === 'ghost' ? colors.primary : colors.text;
+    variant === 'primary'
+      ? colors.onPrimary
+      : variant === 'danger'
+        ? colors.onDanger
+        : variant === 'ghost'
+          ? colors.primary
+          : colors.text;
   return (
     <Pressable
       onPress={onPress}
