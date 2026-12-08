@@ -70,7 +70,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: 'transparent',
-    paddingHorizontal: spacing.one,
+    // Pouco recuo: 4 opções a 360 dp ("Favoritos") cabem sem quebrar a palavra.
+    paddingHorizontal: spacing.half,
   },
   label: { fontSize: fontSize.small, textAlign: 'center' },
   selectedLabel: { fontWeight: '700' },

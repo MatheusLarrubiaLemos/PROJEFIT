@@ -208,11 +208,13 @@ export default function RecipeScreen() {
 
 const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.one },
-  itemTexts: { flex: 1, gap: spacing.half },
+  itemTexts: { flex: 1, minWidth: 0, gap: spacing.half },
   name: { fontSize: fontSize.body },
   meta: { fontSize: fontSize.small },
   preview: { fontSize: fontSize.body, fontWeight: '600' },
   amountBox: {
+    width: 104,
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.half,
@@ -221,7 +223,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.one,
     minHeight: minTouchTarget,
   },
-  amountInput: { fontSize: fontSize.body, minWidth: 48, textAlign: 'right' },
+  // Largura fixa: na web o campo de texto ocuparia a linha toda e espremeria o nome.
+  amountInput: { flex: 1, minWidth: 0, fontSize: fontSize.body, textAlign: 'right' },
   icon: {
     minWidth: minTouchTarget,
     minHeight: minTouchTarget,
