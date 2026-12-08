@@ -54,15 +54,16 @@ com a chave no `.env`) ou com o APK, depois da Fase 10.
 
 ## 3. Publicar a API e gerar o APK (Fase 10)
 
-- [ ] **Conta Expo** (grátis, expo.dev). O APK e a API publicada saem pelo EAS, que exige login.
-      Dois caminhos:
-  - rodar os comandos no seu PC (`eas login`, depois os comandos que vou deixar prontos no
-    `README.md`); ou
-  - criar um _access token_ na conta Expo e salvá-lo como segredo do ambiente daqui (eu peço pelo
-    formulário seguro quando chegar a hora).
-- [ ] **Variáveis de produção** no EAS (ambiente `production`): `ANTHROPIC_API_KEY`, `APP_TOKEN`
-      (um valor aleatório; eu gero), `SCAN_MODEL`, `USDA_API_KEY` (opcional).
-- [ ] **Instalar o APK** pelo link ou QR code do EAS (permitir "fontes desconhecidas" no Android).
+O código, o ícone e a configuração estão prontos. Faltam só os passos que exigem a sua conta e a sua chave. O passo a passo, com os comandos exatos, está no `README.md`, em "Publicar a API e gerar o APK".
+
+- [ ] **Conta Expo** (grátis, expo.dev) e `npx eas-cli@latest login` no seu PC.
+- [ ] **Variáveis de produção** (passo 2 do README): `ANTHROPIC_API_KEY`, `APP_TOKEN`, `SCAN_MODEL` e, se quiser, `USDA_API_KEY`.
+  - A visibilidade é **sensitive**, porque **secret** não chega ao Hosting.
+  - O comando pede o valor, então a chave não vai para o chat nem para o histórico.
+- [ ] **Publicar a API** (passo 3) e me passar o endereço que aparecer, se quiser que eu confira.
+- [ ] **Variáveis do app** (passo 4): o endereço da API, o mesmo `APP_TOKEN` e um e-mail de contato para o Open Food Facts.
+- [ ] **Gerar e instalar o APK** (passo 5), depois fazer o roteiro do `docs/QA.md`.
+- [ ] **Ícone:** criei um ícone original (linha de tendência descendo que termina numa folha, no verde do app). Se quiser outro, me diga.
 
 ## 4. Decisões suas (sem pressa; o app já funciona com o valor do plano)
 
