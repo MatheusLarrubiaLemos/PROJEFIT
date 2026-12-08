@@ -7,6 +7,7 @@ import { mutate } from '@/db/live';
 import { listLogBetween } from '@/db/repositories/log';
 import { listWeights } from '@/db/repositories/weights';
 import type { AppDb } from '@/db/types';
+import { applyMealReminders, getMealReminders } from '@/features/reminders/meal-reminders';
 import { applyWeighReminder, getWeighReminder } from '@/features/reminders/weigh-reminder';
 import { formatLongDate } from '@/i18n/format';
 import { t } from '@/i18n';
@@ -32,6 +33,7 @@ type Pending = { kind: 'restore'; backup: Backup } | { kind: 'delete' } | null;
 /** Lembretes seguem os dados: depois de restaurar ou apagar, reagenda (ou cancela) sem perguntar. */
 function syncReminders(db: AppDb) {
   applyWeighReminder(getWeighReminder(db), { prompt: false }).catch(() => undefined);
+  applyMealReminders(getMealReminders(db), { prompt: false }).catch(() => undefined);
 }
 
 /** "Seus dados" (§8.8, LGPD §11): exportar CSV, backup/restauração em JSON e apagar tudo. */

@@ -7,16 +7,19 @@ interface ChipProps {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** Rótulo para o leitor de tela, quando o texto visível sozinho não basta. */
+  accessibilityLabel?: string;
   testID?: string;
 }
 
 /** Opção compacta (rádio): borda e fundo na cor primária quando escolhida. */
-export function Chip({ label, selected, onPress, testID }: ChipProps) {
+export function Chip({ label, selected, onPress, accessibilityLabel, testID }: ChipProps) {
   const colors = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: selected }}
       testID={testID}
       style={({ pressed }) => [

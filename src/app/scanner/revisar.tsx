@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useDb } from '@/db/db-context';
 import { mutate } from '@/db/live';
+import { enqueueScan } from '@/db/repositories/scan-queue';
 import { MealPicker } from '@/features/diary/meal-picker';
 import { useProfile } from '@/features/profile/use-profile';
 import { AnalyzingView } from '@/features/scanner/components/analyzing-view';
@@ -104,6 +105,28 @@ export default function ReviewScanScreen() {
           testID="review-error"
         />
         <Button label={t.scanner.retry} onPress={retry} testID="review-retry" />
+        {input.mode === 'photo' ? (
+          <Button
+            label={t.scanner.queue.later}
+            variant="secondary"
+            onPress={() => {
+              mutate(db, (d) =>
+                enqueueScan(d, {
+                  date,
+                  meal,
+                  imageBase64: input.image.data,
+                  width: input.width ?? 0,
+                  height: input.height ?? 0,
+                }),
+              );
+              showToast(t.scanner.queue.queued);
+              useScanSession.getState().reset();
+              router.dismissTo('/');
+            }}
+            accessibilityHint={t.scanner.queue.laterHint}
+            testID="review-queue"
+          />
+        ) : null}
         <Button label={t.scanner.searchInstead} variant="secondary" onPress={searchInstead} />
         {input.mode === 'photo' ? (
           <Button label={t.scanner.newPhoto} variant="ghost" onPress={() => router.back()} />

@@ -767,6 +767,14 @@ export const ptBR = {
     error: 'Não foi possível ajustar o lembrete agora. Tente de novo.',
     unsupported: 'Lembretes só funcionam no app do celular.',
     scheduled: (day: string, time: string) => `Lembrete marcado: ${day}, ${time}.`,
+    mealTitle: 'Lembretes de refeição',
+    mealHint: 'Um aviso por dia, no horário escolhido, para registrar o que comeu.',
+    mealOff: 'Sem lembrete',
+    mealTimeA11y: (meal: string, time: string) => `${meal}: lembrete às ${time}`,
+    mealOffA11y: (meal: string) => `${meal}: sem lembrete`,
+    mealScheduled: 'Lembretes de refeição marcados.',
+    mealNotificationTitle: (meal: string) => `Hora de registrar: ${meal}`,
+    mealNotificationBody: 'Anote o que comeu no ProjeFit. Leva poucos toques.',
   },
   profile: {
     dataTitle: 'Seus dados',
@@ -822,6 +830,21 @@ export const ptBR = {
         : `${n} itens foram descartados por valores fora do esperado.`,
     tooManyItems: (max: number) => `Só os ${max} primeiros itens foram considerados.`,
     /** Falhas antes de chegar ao servidor (ou resposta ilegível). */
+    queue: {
+      later: 'Analisar depois',
+      laterHint: 'A foto fica guardada no aparelho; analise quando a internet voltar.',
+      queued: 'Foto guardada para analisar depois.',
+      title: 'Fotos para analisar',
+      banner: (n: number) =>
+        n === 1 ? '1 foto esperando análise' : `${n} fotos esperando análise`,
+      bannerHint: 'Tire as fotos sem internet e analise depois.',
+      empty: 'Nenhuma foto esperando.',
+      item: (meal: string, day: string) => `${meal} · ${day}`,
+      analyze: 'Analisar agora',
+      delete: 'Excluir foto',
+      deleted: 'Foto excluída.',
+      photoA11y: (meal: string, day: string) => `Foto do prato: ${meal}, ${day}`,
+    },
     clientErrors: {
       offline: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
       client_timeout: 'A análise demorou demais. Tente de novo ou busque o alimento.',

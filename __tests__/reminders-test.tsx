@@ -10,7 +10,9 @@ import { saveProfile } from '@/db/repositories/profile';
 import { addWeight } from '@/db/repositories/weights';
 import { createTestDb } from '@/db/testing/test-db';
 import type { AppDb } from '@/db/types';
+import { DEFAULT_MEAL_REMINDERS, getMealReminders } from '@/features/reminders/meal-reminders';
 import { getWeighReminder } from '@/features/reminders/weigh-reminder';
+import { t } from '@/i18n';
 
 let mockDb: AppDb | null = null;
 jest.mock('@/db/database-provider', () => ({
@@ -85,5 +87,25 @@ describe('lembrete semanal de pesagem', () => {
     await settle();
     expect(screen).toHavePathname('/progresso/registrar');
     expect(mocked.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+});
+
+describe('lembretes de refeição', () => {
+  it('escolher o horário agenda o aviso; sem permissão, volta tudo para desligado', async () => {
+    await renderRouter('./src/app', { initialUrl: '/perfil' });
+    await fireEvent.press(screen.getByTestId('meal-reminder-lunch-12:30'));
+    await settle();
+    expect(getMealReminders(mockDb as AppDb).lunch).toBe('12:30');
+    expect(mocked.scheduleNotificationAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ identifier: 'meal-reminder-lunch' }),
+    );
+    expect(screen.getByText(t.reminders.mealScheduled)).toBeTruthy();
+
+    mocked.getPermissionsAsync.mockResolvedValueOnce({ granted: false } as never);
+    mocked.requestPermissionsAsync.mockResolvedValueOnce({ granted: false } as never);
+    await fireEvent.press(screen.getByTestId('meal-reminder-dinner-19:00'));
+    await settle();
+    expect(getMealReminders(mockDb as AppDb)).toEqual(DEFAULT_MEAL_REMINDERS);
+    expect(screen.getByText(t.reminders.denied)).toBeTruthy();
   });
 });

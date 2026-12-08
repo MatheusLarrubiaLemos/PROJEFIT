@@ -6,7 +6,8 @@ import { MEALS, type Meal } from '@/core/meals';
 import { defaultWaterGoalMl } from '@/core/targets';
 import type { IsoDate } from '@/core/types';
 import { useDb } from '@/db/db-context';
-import { mutate } from '@/db/live';
+import { mutate, useDbQuery } from '@/db/live';
+import { countQueue } from '@/db/repositories/scan-queue';
 import type { LogEntry } from '@/db/schema';
 import { addWaterMl, removeEntry, restoreEntry, undoLastWater } from '@/features/diary/actions';
 import { CalorieCard } from '@/features/diary/calorie-card';
@@ -19,6 +20,7 @@ import { useDiaryDay } from '@/features/diary/use-diary';
 import { WaterCard } from '@/features/diary/water-card';
 import { useProfileOverview } from '@/features/profile/use-profile';
 import { t } from '@/i18n';
+import { ActionRow } from '@/ui/components/action-row';
 import { Screen } from '@/ui/components/screen';
 import { useTheme } from '@/ui/hooks/use-theme';
 import { useToday } from '@/ui/hooks/use-today';
@@ -36,6 +38,7 @@ export default function TodayScreen() {
   const overview = useProfileOverview();
   const { entries, summary, waterMl } = useDiaryDay(date);
   const showToast = useToast((s) => s.show);
+  const queued = useDbQuery((d) => countQueue(d));
   if (!overview) return null;
   const { profile, targets } = overview;
 
@@ -64,6 +67,15 @@ export default function TodayScreen() {
           today={today}
           onChange={(d) => setPicked(d === today ? null : d)}
         />
+        {queued > 0 ? (
+          <ActionRow
+            icon="image-multiple-outline"
+            title={t.scanner.queue.banner(queued)}
+            description={t.scanner.queue.bannerHint}
+            onPress={() => router.push('/scanner/fila')}
+            testID="queue-banner"
+          />
+        ) : null}
         <CalorieCard consumedKcal={summary.kcal} targetKcal={targets?.calories.kcal ?? null} />
         <DayPieCard summary={summary} macroGoals={targets?.macros ?? null} />
         {meals.map((meal) => (

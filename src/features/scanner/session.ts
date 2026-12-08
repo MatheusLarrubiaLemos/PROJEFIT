@@ -36,6 +36,9 @@ export type ScanInputDraft =
       image: { data: string; mediaType: 'image/jpeg' };
       /** Foto já reduzida, para mostrar durante a análise. */
       previewUri: string;
+      /** Tamanho da foto reduzida (guardado na fila para analisar depois). */
+      width?: number;
+      height?: number;
     }
   | { mode: 'text'; text: string };
 

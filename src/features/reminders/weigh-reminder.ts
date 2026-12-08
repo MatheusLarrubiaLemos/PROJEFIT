@@ -21,7 +21,6 @@ export const DEFAULT_WEIGH_REMINDER: WeighReminder = { enabled: false, weekday: 
 
 const SETTING_KEY = 'weighReminder';
 const NOTIFICATION_ID = 'weigh-reminder';
-const CHANNEL_ID = 'lembretes';
 
 export function getWeighReminder(db: AppDb): WeighReminder {
   return { ...DEFAULT_WEIGH_REMINDER, ...getSetting<Partial<WeighReminder>>(db, SETTING_KEY) };
@@ -43,6 +42,26 @@ export function loadNotifications(): NotificationsModule {
 
 export type ReminderResult = 'scheduled' | 'disabled' | 'denied' | 'unsupported';
 
+/** Canal do Android para os lembretes (pesagem e refeições). */
+export const CHANNEL_ID = 'lembretes';
+
+/**
+ * Cria o canal (Android) e confere a permissão; pede, se `prompt`. No Android 13+, o pedido de
+ * permissão só aparece depois de existir um canal.
+ */
+export async function ensureNotificationPermission(prompt: boolean): Promise<boolean> {
+  const Notifications = loadNotifications();
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+      name: t.reminders.title,
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+  let { granted } = await Notifications.getPermissionsAsync();
+  if (!granted && prompt) granted = (await Notifications.requestPermissionsAsync()).granted;
+  return granted;
+}
+
 /**
  * Agenda (ou cancela) o lembrete conforme a configuração. Pede permissão quando precisa, a menos
  * que `prompt` seja `false` (ao abrir o app, só reagenda se a permissão já existe).
@@ -55,16 +74,7 @@ export async function applyWeighReminder(
   const Notifications = loadNotifications();
   await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_ID).catch(() => undefined);
   if (!reminder.enabled) return 'disabled';
-  if (Platform.OS === 'android') {
-    // No Android 13+, o pedido de permissão só aparece depois de existir um canal.
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: t.reminders.title,
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
-  }
-  let { granted } = await Notifications.getPermissionsAsync();
-  if (!granted && prompt) granted = (await Notifications.requestPermissionsAsync()).granted;
-  if (!granted) return 'denied';
+  if (!(await ensureNotificationPermission(prompt))) return 'denied';
   const [hour = 8, minute = 0] = reminder.time.split(':').map(Number);
   await Notifications.scheduleNotificationAsync({
     identifier: NOTIFICATION_ID,

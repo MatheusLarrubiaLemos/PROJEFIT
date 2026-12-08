@@ -115,7 +115,17 @@ export default function ScannerScreen() {
           params: { date: target.date, meal: target.meal },
         });
       } else {
-        void runScan(db, { mode: 'photo', image: draft, previewUri: image.uri }, target);
+        void runScan(
+          db,
+          {
+            mode: 'photo',
+            image: draft,
+            previewUri: image.uri,
+            width: image.width,
+            height: image.height,
+          },
+          target,
+        );
         router.push('/scanner/revisar');
       }
     } catch (e) {

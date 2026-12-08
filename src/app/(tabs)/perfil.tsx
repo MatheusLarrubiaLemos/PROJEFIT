@@ -40,7 +40,7 @@ export default function ProfileScreen() {
         <MacroPresetPicker profile={profile} />
         <MealsPreferences profile={profile} />
         <ScannerPreferences profile={profile} />
-        <RemindersCard />
+        <RemindersCard snacksEnabled={profile.mealsConfig.snacksEnabled} />
         <DataCard />
         {__DEV__ ? <DevPanel /> : null}
         <Banner message={t.disclaimer} />
