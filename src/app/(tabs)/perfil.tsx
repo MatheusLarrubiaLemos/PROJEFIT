@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { DataCard } from '@/features/data/data-card';
@@ -13,8 +14,11 @@ import { ProfileDataCard } from '@/features/profile/profile-data-card';
 import { TargetsSummary } from '@/features/profile/targets-summary';
 import { useProfileOverview } from '@/features/profile/use-profile';
 import { RemindersCard } from '@/features/reminders/reminders-card';
+import { AppearanceCard } from '@/features/settings/appearance';
 import { t } from '@/i18n';
+import { ActionRow } from '@/ui/components/action-row';
 import { Banner } from '@/ui/components/banner';
+import { Card } from '@/ui/components/card';
 import { Screen } from '@/ui/components/screen';
 import { ToastHost } from '@/ui/toast';
 
@@ -42,6 +46,23 @@ export default function ProfileScreen() {
         <ScannerPreferences profile={profile} />
         <RemindersCard snacksEnabled={profile.mealsConfig.snacksEnabled} />
         <DataCard />
+        <AppearanceCard />
+        <Card title={t.aboutCard.title} testID="about-card">
+          <ActionRow
+            icon="book-open-variant"
+            title={t.aboutCard.methodology}
+            description={t.aboutCard.methodologyHint}
+            onPress={() => router.push('/perfil/metodologia')}
+            testID="open-methodology"
+          />
+          <ActionRow
+            icon="shield-lock-outline"
+            title={t.aboutCard.about}
+            description={t.aboutCard.aboutHint}
+            onPress={() => router.push('/perfil/sobre')}
+            testID="open-about"
+          />
+        </Card>
         {__DEV__ ? <DevPanel /> : null}
         <Banner message={t.disclaimer} />
       </Screen>

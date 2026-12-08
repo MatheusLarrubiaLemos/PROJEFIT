@@ -7,6 +7,7 @@ import { useDiaryTarget } from '@/features/diary/params';
 import { QuickAddForm } from '@/features/diary/quick-add-form';
 import { useProfile } from '@/features/profile/use-profile';
 import { t } from '@/i18n';
+import { hapticSuccess } from '@/ui/haptics';
 import { useOnce } from '@/ui/hooks/use-once';
 import { useToast } from '@/ui/toast';
 
@@ -26,6 +27,7 @@ export default function QuickAddScreen() {
       submitLabel={t.diary.add}
       onSubmit={once((name, nutrients, chosenMeal) => {
         mutate(db, (d) => logQuickAdd(d, { name, nutrients, meal: chosenMeal, date }));
+        hapticSuccess();
         showToast(t.diary.added(t.diary.meals[chosenMeal]));
         router.back();
       })}

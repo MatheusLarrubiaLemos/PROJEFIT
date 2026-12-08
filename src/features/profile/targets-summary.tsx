@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { DailyTargets } from '@/core/daily-targets';
 import type { DriNutrient } from '@/core/dri';
-import { eerEquation, mifflinBmr, MIFFLIN_ACTIVITY_FACTORS } from '@/core/energy';
 import { NUTRIENTS } from '@/core/nutrients';
 import { CALORIE_FLOOR_KCAL } from '@/core/targets';
 import type { ProfileRow } from '@/db/schema';
@@ -17,6 +16,7 @@ import { useColorScheme } from '@/ui/hooks/use-color-scheme';
 import { useTheme } from '@/ui/hooks/use-theme';
 import { fontSize, macroColors, spacing } from '@/ui/theme';
 
+import { energyFormulaLines } from './formula-lines';
 import { targetMacroSlices } from './macro-slices';
 
 /** Micronutrientes em destaque no resumo (§8.2: "principais micros"). */
@@ -63,49 +63,7 @@ export function TargetsSummary({ targets, profile, weightKg }: TargetsSummaryPro
   }
 
   const methodName = t.targets.methods[maintenance.source];
-  const age = targets.ageYears;
-  const formulaLines: string[] = [];
-  if (maintenance.source === 'eer2023') {
-    // A mesma equação que o motor usou (faixa 14–18 para quem tem 18 anos).
-    const { coefficients: k, teen } = eerEquation(profile.sex, age, profile.activityLevel);
-    formulaLines.push(
-      t.targets.formulaEer(
-        formatNumber(k.a, 2),
-        formatNumber(k.b, 2),
-        formatNumber(k.c, 2),
-        formatNumber(k.d, 2),
-        String(age),
-        formatNumber(profile.heightCm, 0),
-        formatNumber(weightKg, 1),
-        teen ? t.targets.formulaEerTeen : '',
-        formatNumber(maintenance.kcal, 2),
-      ),
-    );
-  } else if (maintenance.source === 'mifflin') {
-    const bmr = mifflinBmr({
-      sex: profile.sex,
-      ageYears: age,
-      heightCm: profile.heightCm,
-      weightKg,
-    });
-    formulaLines.push(
-      t.targets.formulaMifflin(
-        formatNumber(bmr, 2),
-        formatNumber(MIFFLIN_ACTIVITY_FACTORS[profile.activityLevel], 3),
-        formatNumber(maintenance.kcal, 2),
-      ),
-    );
-  }
-  if (goal.effective === 'lose') {
-    formulaLines.push(
-      t.targets.formulaTarget(
-        formatNumber(maintenance.kcal, 2),
-        formatNumber(calories.plannedDeficitKcal, 0),
-        formatNumber(calories.kcal, 0),
-      ),
-    );
-  }
-  formulaLines.push(t.targets.formulaNote);
+  const formulaLines = energyFormulaLines(targets, profile, weightKg);
 
   return (
     <View style={styles.stack}>

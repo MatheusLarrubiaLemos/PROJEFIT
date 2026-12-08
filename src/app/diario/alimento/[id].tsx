@@ -26,6 +26,7 @@ import { useProfileOverview } from '@/features/profile/use-profile';
 import { FROM_SCANNER, isFromScanner } from '@/features/scanner/pick';
 import { formatInputNumber, formatNumber } from '@/i18n/format';
 import { t } from '@/i18n';
+import { hapticSuccess } from '@/ui/haptics';
 import { Banner } from '@/ui/components/banner';
 import { Button } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
@@ -114,6 +115,7 @@ function FoodDetail({
   };
   const addOnce = once((grams: number) => {
     mutate(db, (d) => logFood(d, { food, amount: grams, meal, date, servingLabel }));
+    hapticSuccess();
     showToast(t.diary.added(t.diary.meals[meal]));
     router.dismissTo('/');
   });

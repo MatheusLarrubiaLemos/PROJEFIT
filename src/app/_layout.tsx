@@ -7,6 +7,7 @@ import { DatabaseProvider } from '@/db/database-provider';
 import { useProfile } from '@/features/profile/use-profile';
 import { NotificationSetup } from '@/features/reminders/notification-setup';
 import { isFromScanner, isScanPick } from '@/features/scanner/pick';
+import { ThemeSync } from '@/features/settings/appearance';
 import { t } from '@/i18n';
 import { useColorScheme } from '@/ui/hooks/use-color-scheme';
 import { palettes } from '@/ui/theme';
@@ -51,6 +52,7 @@ function RootStack() {
   const hasProfile = useProfile() !== undefined;
   return (
     <>
+      <ThemeSync />
       {hasProfile ? <NotificationSetup /> : null}
       <Stack>
         <Stack.Protected guard={hasProfile}>
@@ -113,6 +115,8 @@ function RootStack() {
           <Stack.Screen name="diario/copiar" options={{ title: t.diary.copyMeal.title }} />
           <Stack.Screen name="diario/receita" options={{ title: t.diary.recipe.title }} />
           <Stack.Screen name="scanner/fila" options={{ title: t.scanner.queue.title }} />
+          <Stack.Screen name="perfil/metodologia" options={{ title: t.methodology.title }} />
+          <Stack.Screen name="perfil/sobre" options={{ title: t.about.title }} />
           <Stack.Screen
             name="progresso/registrar"
             options={{ presentation: 'modal', title: t.progress.newTitle }}

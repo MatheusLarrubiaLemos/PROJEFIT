@@ -5,6 +5,7 @@ import { mutate } from '@/db/live';
 import { addWeight } from '@/db/repositories/weights';
 import { WeightForm } from '@/features/progress/weight-form';
 import { t } from '@/i18n';
+import { hapticSuccess } from '@/ui/haptics';
 import { useOnce } from '@/ui/hooks/use-once';
 import { useToday } from '@/ui/hooks/use-today';
 import { useToast } from '@/ui/toast';
@@ -22,6 +23,7 @@ export default function RegisterWeightScreen() {
       submitLabel={t.progress.save}
       onSubmit={once((value) => {
         mutate(db, (d) => addWeight(d, value));
+        hapticSuccess();
         showToast(t.progress.saved);
         router.back();
       })}

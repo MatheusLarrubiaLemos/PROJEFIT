@@ -990,6 +990,97 @@ export const ptBR = {
     empty: 'Nenhum rótulo em leitura. Fotografe a tabela nutricional no scanner.',
   },
   // formulário de alimento (rótulo, à mão, correção)
+  appearance: {
+    title: 'Aparência',
+    hint: 'No modo "Sistema", o app segue o tema claro ou escuro do celular.',
+    options: { system: 'Sistema', light: 'Claro', dark: 'Escuro' },
+  },
+  aboutCard: {
+    title: 'Sobre o app',
+    methodology: 'Fontes e metodologia',
+    methodologyHint: 'As contas das suas metas, com os seus números, e as referências.',
+    about: 'Sobre e privacidade',
+    aboutHint: 'O que fica no aparelho, o que sai e as licenças dos dados.',
+  },
+  methodology: {
+    title: 'Fontes e metodologia',
+    intro:
+      'Cada número do app vem de uma fórmula ou tabela publicada. Aqui estão as contas com os seus dados de hoje.',
+    noWeight: 'Registre um peso para ver as contas com os seus números.',
+    bmiTitle: 'IMC (OMS)',
+    bmiFormula: (weight: string, height: string, value: string, label: string) =>
+      `IMC = ${weight} kg ÷ (${height} m)² = ${value} → ${label}`,
+    bmiNote:
+      'Classificação da OMS para adultos (8 classes). O IMC não diferencia músculo de gordura.',
+    energyTitle: 'Gasto de energia e meta de calorias',
+    method: (name: string) => `Método: ${name}.`,
+    override: (value: string) =>
+      `Você aceitou a calibração pelo seu histórico: o gasto usado é ${value} (média do que comeu nos dias completos, corrigida pela mudança da tendência do peso).`,
+    target: (value: string) => `Meta diária: ${value}.`,
+    macrosTitle: 'Macronutrientes',
+    macroLine: (name: string, kcal: string, pct: string, kcalPerGram: string, grams: string) =>
+      `${name} = ${kcal} × ${pct}% ÷ ${kcalPerGram} kcal/g = ${grams} g`,
+    proteinFloor: (g: string) =>
+      `Piso de proteína: 0,8 g por kg (até o peso do IMC 25) = ${g}. A energia que faltava saiu do carboidrato.`,
+    macrosNote: (protein: string, carbs: string, fat: string) =>
+      `Faixas aceitáveis de energia (AMDR, IOM): proteína ${protein}, carboidrato ${carbs}, gordura ${fat}. Álcool tem 7 kcal/g e não tem meta.`,
+    othersTitle: 'Outras metas do dia',
+    fiber: (g: string, who: string) =>
+      `Fibra: ${g} (a maior entre a AI do IOM para sexo e idade e os ${who} da OMS).`,
+    limits: (sat: string, sugar: string, sodium: string) =>
+      `Limites da OMS: gordura saturada < 10% da energia (${sat}), açúcares livres < 10% (${sugar}), sódio < ${sodium}.`,
+    micros:
+      'Vitaminas e minerais: RDA ou AI das DRIs (National Academies / Health Canada) para o seu sexo e idade; limites superiores (UL) quando existem.',
+    trendTitle: 'Tendência do peso',
+    trend: (alpha: string) =>
+      `O peso do dia oscila com água e sal. A tendência é uma média móvel exponencial (α = ${alpha} por dia), que reage devagar e mostra a direção de verdade.`,
+    adaptiveTitle: 'Calibração do gasto',
+    adaptive: (minDays: number, maxDays: number, weighings: number, deviation: string) =>
+      `Com ${minDays} a ${maxDays} dias quase todos marcados como completos e ${weighings} pesagens ou mais, o app compara o que você comeu com a mudança da tendência e sugere um gasto ajustado (até ${deviation} de diferença da fórmula). Só passa a valer se você aceitar.`,
+    kcalNote: (kcal: string) =>
+      `${kcal} ≈ 1 kg de gordura é uma aproximação: o corpo muda com o tempo, por isso a calibração existe.`,
+    safetyTitle: 'Proteções do app',
+    safety: (male: string, female: string, deficit: string, rate: string) =>
+      `Piso de ${male} (homens) e ${female} (mulheres), déficit de no máximo ${deficit} por dia e ritmo de até ${rate} do peso por semana. São regras de segurança do app (prática conservadora comum), não norma internacional. Gestantes e lactantes não recebem meta de perda.`,
+    referencesTitle: 'Referências',
+    references: [
+      'OMS — classificação do IMC em adultos (TRS 894) e circunferência da cintura (2008).',
+      'OMS — Healthy diet e diretrizes de gorduras e carboidratos (2023): açúcares livres, gordura saturada, trans, sódio e fibra.',
+      'OMS — Potassium intake for adults and children (2012).',
+      'National Academies (2023) — Dietary Reference Intakes for Energy (equações de EER).',
+      'Health Canada — tabelas de DRIs (vitaminas e minerais) e equações de EER.',
+      'IOM — DRIs de macronutrientes (AMDR, fibra) e de água e eletrólitos.',
+      'Mifflin MD et al., Am J Clin Nutr 1990 (equação de Mifflin-St Jeor).',
+      'NICE (2022) — relação cintura/estatura. SISVAN/Ministério da Saúde — IMC de pessoas idosas.',
+      'ANVISA — IN nº 75/2020 e RDC nº 429/2020 (rotulagem nutricional e lupa frontal).',
+      'Ministério da Saúde — Guia Alimentar para a População Brasileira, 2ª ed. (2014).',
+    ],
+    databasesTitle: 'Bases de alimentos',
+    databases: [
+      'TACO — Tabela Brasileira de Composição de Alimentos, 4ª ed. (NEPA/UNICAMP, 2011).',
+      'Dados: Open Food Facts (ODbL) — produtos lidos pelo código de barras.',
+      'USDA FoodData Central (domínio público) — alimentos reconhecidos pela IA.',
+    ],
+  },
+  about: {
+    title: 'Sobre e privacidade',
+    version: (v: string) => `ProjeFit ${v}`,
+    purpose:
+      'Um app para acompanhar alimentação e peso com números transparentes. Não é um dispositivo médico.',
+    privacyTitle: 'Seus dados',
+    stays:
+      'Ficam só neste aparelho: perfil, pesagens, diário, receitas e preferências. Não há conta nem nuvem.',
+    leavesAi:
+      'Quando você usa a foto ou a descrição por texto, a imagem ou o texto da refeição vai para análise pela API da Anthropic (Claude), pelo servidor do app. Pela documentação da Anthropic, esse conteúdo não é usado para treinar modelos e não fica guardado depois da análise (exceto conteúdo sinalizado por violar as políticas de uso, que pode ser mantido por até 2 anos).',
+    leavesBarcode:
+      'Ao ler um código de barras, só o número do código vai para o Open Food Facts, para buscar o produto.',
+    noTracking: 'Sem anúncios, sem rastreadores e sem analytics.',
+    rights: 'Exporte, faça backup ou apague todos os dados quando quiser, em Perfil › Seus dados.',
+    licensesTitle: 'Dados e licenças',
+    aiNoteTitle: 'Sobre a IA',
+    aiNote:
+      'A IA estima os alimentos e as porções da foto; ela pode errar. Por isso tudo passa pela revisão antes de entrar no diário. Os nutrientes vêm das tabelas (TACO, USDA) sempre que há correspondência; quando não há, aparece a estimativa da própria IA, marcada como "IA".',
+  },
   data: {
     title: 'Seus dados',
     hint: 'Tudo fica só neste aparelho. Exporte, faça backup ou apague quando quiser.',

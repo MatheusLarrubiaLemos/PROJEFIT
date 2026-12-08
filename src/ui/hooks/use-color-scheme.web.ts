@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useColorScheme as useRNColorScheme } from 'react-native';
 
 import type { ColorScheme } from '@/ui/theme';
+import { resolveScheme, useThemePreference } from '@/ui/theme-preference';
 
 const subscribeNoop = () => () => {};
 
@@ -21,6 +22,7 @@ function useIsHydrated(): boolean {
 export function useColorScheme(): ColorScheme {
   const hydrated = useIsHydrated();
   const scheme = useRNColorScheme();
+  const preference = useThemePreference((s) => s.preference);
   if (!hydrated) return 'light';
-  return scheme === 'dark' ? 'dark' : 'light';
+  return resolveScheme(preference, scheme === 'dark' ? 'dark' : 'light');
 }

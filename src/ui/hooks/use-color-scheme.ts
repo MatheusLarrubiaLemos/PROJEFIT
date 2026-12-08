@@ -1,8 +1,10 @@
 import { useColorScheme as useRNColorScheme } from 'react-native';
 
 import type { ColorScheme } from '@/ui/theme';
+import { resolveScheme, useThemePreference } from '@/ui/theme-preference';
 
-/** Esquema de cores do sistema, normalizado para 'light' | 'dark'. */
+/** Esquema de cores em uso: o escolhido no Perfil, ou o do sistema ('light' | 'dark'). */
 export function useColorScheme(): ColorScheme {
-  return useRNColorScheme() === 'dark' ? 'dark' : 'light';
+  const preference = useThemePreference((s) => s.preference);
+  return resolveScheme(preference, useRNColorScheme() === 'dark' ? 'dark' : 'light');
 }

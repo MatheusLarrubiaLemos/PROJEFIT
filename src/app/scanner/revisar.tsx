@@ -16,6 +16,7 @@ import { removeSavedEntries, saveReviewedItems } from '@/features/scanner/save';
 import { runScan, useScanSession } from '@/features/scanner/session';
 import { formatDayLabel } from '@/i18n/format';
 import { t } from '@/i18n';
+import { hapticSuccess } from '@/ui/haptics';
 import { Banner } from '@/ui/components/banner';
 import { Button } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
@@ -177,6 +178,7 @@ export default function ReviewScanScreen() {
 
   const save = once(() => {
     const entries = mutate(db, (d) => saveReviewedItems(d, { items, date, meal, scanId }));
+    hapticSuccess();
     showToast(t.scanner.saved(entries.length, t.diary.meals[meal]));
     useScanSession.getState().reset();
     router.dismissTo('/');
