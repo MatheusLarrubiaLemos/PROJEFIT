@@ -469,3 +469,63 @@ Andamento das fases do PLANO.md (§12). Cada fase: o que foi feito, como testar 
 
 - Conferir a tela num Android de verdade (Expo Go) junto com os outros testes no celular (`docs/JUNTOS.md`).
 - O app não guarda o histórico das metas: uma semana antiga é comparada com o plano de hoje (D-106).
+
+## Fase 9 — Recursos profissionais e acabamento ✅ (08/12/2026)
+
+**Feito**
+
+- **Calibração do gasto (§5.7)** em `src/core/adaptive-tdee.ts`, com 100% de cobertura.
+  - Cartão em Progresso: mostra o que falta, a sugestão e a conta. Dá para aceitar e voltar à fórmula (D-109).
+  - "Marcar dia como completo" no fim do Hoje (D-110).
+- **Receitas, refeições salvas e copiar refeição** (D-111, D-112).
+  - Na busca: aba "Meus", "Criar alimento" e "Criar receita".
+  - Editor de receita com valores por 100 g do rendimento.
+  - "Salvar refeição" e "Refeições salvas", além de "Copiar refeição" de outro dia.
+- **Dados (Perfil):**
+  - exportar o diário e as pesagens em CSV (D-113);
+  - backup e restauração em JSON, com validação completa (D-114);
+  - apagar todos os dados, com confirmação.
+- **Lembretes de refeição** por refeição. Tocar abre "Adicionar" na refeição (D-115).
+- **Fila de fotos:** "Analisar depois" quando a análise falha, com aviso no Hoje e a tela "Fotos para analisar" (D-116).
+- **Fontes e metodologia:** as contas com os números da pessoa e as referências (D-118).
+- **Sobre e privacidade.**
+- **Tema claro/escuro/sistema** (D-117).
+- **Toque háptico** ao salvar.
+
+**Verificação**
+
+- `npm run check`: typecheck e lint limpos, 70 suítes e 566 testes, `src/core` com 100%.
+- **Conferência na web**, tema claro e escuro, sem erros no console. Ajustes vistos:
+  - nome do ingrediente espremido no editor de receita;
+  - abas da busca quebrando palavra;
+  - aviso que não aparecia no Perfil.
+- **Revisão independente** (`/code-review`): 9 achados, todos corrigidos.
+  - Id repetido ao adicionar refeição salva ou receita.
+  - Foto saindo da fila antes da análise dar certo.
+  - Backup inválido podendo travar o app.
+  - Restaurar apagando a fila.
+  - Lembretes agendados pela metade.
+  - Fórmula no CSV.
+  - Data inválida no backup.
+  - Números fixos nos textos.
+  - Tema piscando ao abrir.
+
+**Como testar**
+
+- `npm run check`.
+- `npx expo start`, depois:
+  - **Perfil:**
+    - exporte o CSV e o backup;
+    - apague tudo e restaure o backup;
+    - troque o tema;
+    - abra "Fontes e metodologia".
+  - **Buscar → "Criar receita":** adicione dois ingredientes e informe o rendimento.
+  - **Hoje:** salve uma refeição e adicione-a em outro dia.
+
+**Pendências / observações**
+
+- **No celular** (`docs/JUNTOS.md`):
+  - lembretes de refeição;
+  - compartilhar e escolher arquivo;
+  - fila de fotos sem internet.
+- A calibração precisa de 3 a 4 semanas de uso real para sugerir algo.

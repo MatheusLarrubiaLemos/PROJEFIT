@@ -44,6 +44,12 @@ com a chave no `.env`) ou com o APK, depois da Fase 10.
       abra a aba Nutrientes. Confira se as linhas e o "quem mais contribuiu" fazem sentido, se a
       tela cabe bem no seu celular e se 100 g de fígado mostram o alerta de limite superior (UL).
       Teste também a visão da semana.
+- [ ] **Recursos da Fase 9 (sem chave, exceto a fila):**
+  - **Lembretes de refeição:** ligue um para daqui a pouco. A notificação chega e, tocada, abre "Adicionar" na refeição certa.
+  - **Exportar CSV e backup:** abre o menu de compartilhar do Android. O CSV abre certo no Planilhas/Excel, com acentos e vírgula decimal.
+  - **Restaurar:** o seletor de arquivos acha o backup salvo e os dados voltam.
+  - **Fila de fotos** (precisa da chave): com o modo avião ligado, tire a foto de um prato, toque em "Analisar depois", volte a internet e analise pela fila.
+  - **Tema:** escuro forçado com o celular no claro (e o contrário), sem piscar ao abrir.
 - [ ] **Roteiro de aceitação completo** (`docs/QA.md`, 11 passos), com o APK instalado.
 
 ## 3. Publicar a API e gerar o APK (Fase 10)

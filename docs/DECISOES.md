@@ -330,3 +330,41 @@ Registro das decisões tomadas durante a execução do PLANO.md (regra §1.6). M
   - **Leitor de tela:** a barra fica escondida, porque a linha já diz valor, %, estado e cobertura numa frase.
   - **Detalhe:** abre em `/nutrientes/[code]?date&period` como tela comum.
   - O componente "Em construção" saiu do código, porque Nutrientes era a última aba provisória.
+
+## Fase 9 — Recursos profissionais e acabamento (08/12/2026)
+
+- **D-109 — Calibração do gasto (§5.7).**
+  - **Janela:** de 21 a 28 dias, terminando no último dia fechado (hoje, se já foi marcado como completo; senão ontem).
+  - **Condições:** ≥ 80% dos dias marcados como "dia completo" e ≥ 6 pesagens. Vale a janela mais longa que cumprir as duas.
+  - **Limites:** o resultado fica limitado a ±25% da fórmula.
+  - **Aplicação:** é só sugestão. Aceitar grava `maintenanceOverrideKcal`, e dá para voltar à fórmula.
+- **D-110 — "Dia completo".** É marcado pela pessoa, no fim do diário. A média da calibração usa só esses dias, para que um dia esquecido não pareça um dia de pouca comida.
+- **D-111 — Receitas.**
+  - **Rendimento:** o peso pronto informado ou, sem ele, a soma dos ingredientes (1 mL ≈ 1 g).
+  - **Valores:** por 100 g do rendimento.
+  - **Nutriente faltando:** um nutriente só entra se todos os ingredientes o tiverem. Senão fica "sem dado" (§6.1).
+  - **Na busca:** a receita vira um alimento de "Meus" e é editável pelo detalhe.
+- **D-112 — Refeições salvas e copiar refeição.** Os itens são cópias congeladas, como no diário (D-037). Ao adicionar, cada item é um registro novo com id novo (a revisão achou um erro de id repetido).
+- **D-113 — Exportar CSV.**
+  - **Formato:** separador `;`, vírgula decimal, BOM do UTF-8 e `\r\n`, como Excel e Planilhas em pt-BR esperam.
+  - **Valores:** os números saem como foram gravados.
+  - **Fórmulas:** texto que começa com `= + - @` ganha um apóstrofo, para não virar fórmula.
+- **D-114 — Backup em JSON.**
+  - **O que entra:** perfil, diário, pesagens, alimentos próprios, receitas, refeições salvas, configurações e o uso dos alimentos TACO.
+  - **O que fica de fora:**
+    - a TACO, que vem com o app;
+    - a fila de fotos;
+    - as configurações do aparelho (versão da TACO, id do aparelho).
+  - **Restaurar:**
+    - valida tudo antes (datas reais, faixas do onboarding, perfil que gera metas);
+    - troca os dados numa transação;
+    - não mexe na fila.
+  - **Apagar tudo** apaga também a fila.
+- **D-115 — Lembretes de refeição.**
+  - Um aviso diário por refeição, com horários fixos a escolher (07–09h, 12–13h, 16–17h, 19–20h).
+  - Tocar abre "Adicionar" naquela refeição.
+  - Se agendar falhar no meio, nenhum fica agendado.
+  - Não existem na web.
+- **D-116 — Fila de fotos.** Quando a análise falha (sem internet, por exemplo), "Analisar depois" guarda a foto no aparelho. A foto sai da fila só quando a análise dá certo. O Hoje mostra quantas fotos estão esperando.
+- **D-117 — Tema.** Claro, escuro ou o do sistema, gravado em configuração. Vale no app todo e é aplicado antes da pintura, sem piscar.
+- **D-118 — Metodologia.** Mostra as contas com os números da pessoa. Todo número do texto vem das constantes de `src/core` (inclusive o piso de proteína e o IMC de referência, `PROTEIN_FLOOR_MAX_BMI`).
