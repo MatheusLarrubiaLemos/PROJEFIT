@@ -109,6 +109,9 @@ function RootStack() {
           />
           <Stack.Screen name="diario/item/[id]" options={{ title: t.diary.editTitle }} />
           <Stack.Screen name="diario/rapido" options={{ title: t.diary.quickTitle }} />
+          <Stack.Screen name="diario/refeicoes" options={{ title: t.diary.savedMeals.title }} />
+          <Stack.Screen name="diario/copiar" options={{ title: t.diary.copyMeal.title }} />
+          <Stack.Screen name="diario/receita" options={{ title: t.diary.recipe.title }} />
           <Stack.Screen
             name="progresso/registrar"
             options={{ presentation: 'modal', title: t.progress.newTitle }}

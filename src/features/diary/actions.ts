@@ -8,6 +8,7 @@ import type { NutrientMap } from '@/core/nutrients';
 import { scaleNutrients } from '@/core/portion';
 import type { IsoDate } from '@/core/types';
 import { markFoodUsed } from '@/db/repositories/foods';
+import type { RecipeItemInput } from '@/db/repositories/recipes';
 import {
   addLogEntry,
   deleteLogEntry,
@@ -107,6 +108,54 @@ export function removeEntry(db: AppDb, id: string): void {
 /** Desfaz uma exclusão: o item volta igual, no mesmo lugar da lista (toque duplo não duplica). */
 export function restoreEntry(db: AppDb, entry: LogEntry): void {
   restoreLogEntry(db, entry);
+}
+
+/** Itens do diário → itens de refeição salva (mesma cópia dos nutrientes). */
+export function toRecipeItems(entries: readonly LogEntry[]): RecipeItemInput[] {
+  return entries.map((e) => ({
+    foodId: e.foodId,
+    name: e.name,
+    brand: e.brand,
+    amount: e.amount,
+    unit: e.unit,
+    servingLabel: e.servingLabel,
+    nutrients: e.nutrients,
+    source: e.source,
+  }));
+}
+
+/** Adiciona itens (refeição salva ou cópia de outra refeição) a uma refeição do dia. */
+export function addItemsToMeal(
+  db: AppDb,
+  items: readonly RecipeItemInput[],
+  date: IsoDate,
+  meal: Meal,
+): number {
+  const base = Date.now();
+  db.transaction((tx) => {
+    items.forEach((item, i) => {
+      addLogEntry(tx, {
+        ...item,
+        createdAt: new Date(base + i).toISOString(),
+        date,
+        meal,
+        confidence: null,
+        scanId: null,
+      });
+      if (item.foodId) markFoodUsed(tx, item.foodId);
+    });
+  });
+  return items.length;
+}
+
+/** "Copiar refeição": os itens de uma refeição de outro dia vão para a refeição escolhida. */
+export function copyMeal(
+  db: AppDb,
+  from: { date: IsoDate; meal: Meal },
+  to: { date: IsoDate; meal: Meal },
+): number {
+  const entries = listLogByDate(db, from.date).filter((e) => e.meal === from.meal);
+  return addItemsToMeal(db, toRecipeItems(entries), to.date, to.meal);
 }
 
 /**

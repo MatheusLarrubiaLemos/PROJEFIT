@@ -17,7 +17,7 @@ import { useToday } from '@/ui/hooks/use-today';
 import { fontSize } from '@/ui/theme';
 import { useToast } from '@/ui/toast';
 
-/** "+ Adicionar" (§8.3): Buscar · Rápido · Copiar de ontem · Foto (IA) · Descrever · Código. */
+/** "+ Adicionar" (§8.3): Buscar · Rápido · Copiar de ontem · Refeições salvas · Copiar refeição · Foto (IA) · Descrever · Código. */
 export default function AddToDiaryScreen() {
   const db = useDb();
   const colors = useTheme();
@@ -61,6 +61,20 @@ export default function AddToDiaryScreen() {
         description={h.copyYesterday}
         onPress={copyYesterday}
         testID="add-copy-yesterday"
+      />
+      <ActionRow
+        icon="bookmark-outline"
+        title={o.savedMeals}
+        description={h.savedMeals}
+        onPress={() => router.replace({ pathname: '/diario/refeicoes', params })}
+        testID="add-saved-meals"
+      />
+      <ActionRow
+        icon="calendar-arrow-right"
+        title={o.copyMeal}
+        description={h.copyMeal}
+        onPress={() => router.replace({ pathname: '/diario/copiar', params })}
+        testID="add-copy-meal"
       />
       <ActionRow
         icon="camera-outline"

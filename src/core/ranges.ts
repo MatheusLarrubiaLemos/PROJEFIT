@@ -17,3 +17,9 @@ export const GRAMS_PER_100_MAX = 100;
  * fica logo acima.
  */
 export const SODIUM_MG_PER_100_MAX = 40_000;
+
+/** Receita (Fase 9): peso pronto, em g (uma panela grande fica bem abaixo de 20 kg). */
+export const RECIPE_YIELD_RANGE = { min: 1, max: 20_000 } as const;
+
+/** Receita: em quantas porções o rendimento se divide. */
+export const RECIPE_PORTIONS_RANGE = { min: 1, max: 100 } as const;

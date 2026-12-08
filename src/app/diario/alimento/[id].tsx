@@ -20,6 +20,7 @@ import { MealPicker } from '@/features/diary/meal-picker';
 import { useDiaryTarget } from '@/features/diary/params';
 import { portionRows } from '@/features/diary/portion-rows';
 import { parseAmount } from '@/features/diary/validation';
+import { RECIPE_FOOD_PREFIX } from '@/db/repositories/recipes';
 import { isEditableFood } from '@/features/foods/save-food';
 import { useProfileOverview } from '@/features/profile/use-profile';
 import { FROM_SCANNER, isFromScanner } from '@/features/scanner/pick';
@@ -253,6 +254,19 @@ function FoodDetail({
         </Card>
       ) : null}
 
+      {food.source === 'recipe' ? (
+        <Button
+          label={t.diary.recipe.edit}
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/diario/receita',
+              params: { id: food.id.slice(RECIPE_FOOD_PREFIX.length) },
+            })
+          }
+          testID="food-edit-recipe"
+        />
+      ) : null}
       {editable ? (
         <Button label={t.barcode.edit} variant="secondary" onPress={edit} testID="food-edit" />
       ) : null}

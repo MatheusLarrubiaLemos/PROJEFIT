@@ -9,17 +9,23 @@ import type { FoodRow } from '@/db/schema';
 import { useDiaryTarget } from '@/features/diary/params';
 import { buildFoodIndex, searchFoods } from '@/features/foods/food-search';
 import { useProfile } from '@/features/profile/use-profile';
-import { SCAN_PICK } from '@/features/scanner/pick';
+import { RECIPE_PICK, SCAN_PICK } from '@/features/scanner/pick';
+import { useRecipeDraft } from '@/features/recipes/draft';
 import { useScanSession } from '@/features/scanner/session';
 import { newId } from '@/db/ids';
+import { recipeFoodId } from '@/db/repositories/recipes';
 import { formatNumber } from '@/i18n/format';
 import { t } from '@/i18n';
+import { Button } from '@/ui/components/button';
 import { SegmentedControl } from '@/ui/components/segmented-control';
 import { TextField } from '@/ui/components/text-field';
 import { useTheme } from '@/ui/hooks/use-theme';
 import { fontSize, minTouchTarget, radius, spacing } from '@/ui/theme';
 
-type SearchTab = 'all' | 'recent' | 'favorites';
+type SearchTab = 'all' | 'recent' | 'favorites' | 'mine';
+
+/** Alimentos criados pela pessoa (aba "Meus"). */
+const MY_SOURCES: readonly FoodRow['source'][] = ['custom', 'label', 'recipe'];
 
 const DEBOUNCE_MS = 250;
 const MIN_QUERY = 2;
@@ -30,8 +36,9 @@ function narrow(foods: FoodRow[], query: string): FoodRow[] {
 }
 
 /**
- * Buscar (§8.5): busca com atraso enquanto digita; abas Todos · Recentes · Favoritos.
- * Com `pick=scan`, o alimento tocado entra na revisão do scanner (§7.7 "+ adicionar item").
+ * Buscar (§8.5): busca com atraso enquanto digita; abas Todos · Recentes · Favoritos · Meus.
+ * Com `pick=scan`, o alimento tocado entra na revisão do scanner (§7.7 "+ adicionar item");
+ * com `pick=recipe`, vira ingrediente da receita em edição.
  */
 export default function SearchFoodScreen() {
   const colors = useTheme();
@@ -39,6 +46,8 @@ export default function SearchFoodScreen() {
   const { date, meal } = useDiaryTarget(profile?.mealsConfig);
   const { pick } = useLocalSearchParams<{ pick?: string }>();
   const pickForScan = pick === SCAN_PICK;
+  const pickForRecipe = pick === RECIPE_PICK;
+  const editingRecipe = useRecipeDraft((d) => d.id);
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [tab, setTab] = useState<SearchTab>('all');
@@ -50,12 +59,16 @@ export default function SearchFoodScreen() {
   const index = useDbQuery((db) => buildFoodIndex(listFoods(db)));
   const recent = useDbQuery((db) => listRecentFoods(db));
   const favorites = useDbQuery((db) => listFavoriteFoods(db));
-  const results =
+  const mine = useDbQuery((db) => listFoods(db).filter((f) => MY_SOURCES.includes(f.source)));
+  // A receita não entra nela mesma.
+  const selfId = pickForRecipe && editingRecipe ? recipeFoodId(editingRecipe) : null;
+  const results = (
     tab === 'all'
       ? debounced.length >= MIN_QUERY
         ? searchFoods(index, debounced, 50)
         : []
-      : narrow(tab === 'recent' ? recent : favorites, debounced);
+      : narrow(tab === 'recent' ? recent : tab === 'favorites' ? favorites : mine, debounced)
+  ).filter((f) => f.id !== selfId);
   const empty =
     tab === 'all'
       ? debounced.length >= MIN_QUERY
@@ -65,7 +78,9 @@ export default function SearchFoodScreen() {
         ? t.diary.noResults
         : tab === 'recent'
           ? t.diary.emptyRecent
-          : t.diary.emptyFavorites;
+          : tab === 'favorites'
+            ? t.diary.emptyFavorites
+            : t.diary.emptyMine;
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]} testID="search-screen">
@@ -82,12 +97,35 @@ export default function SearchFoodScreen() {
             { key: 'all', label: t.diary.searchTabs.all },
             { key: 'recent', label: t.diary.searchTabs.recent },
             { key: 'favorites', label: t.diary.searchTabs.favorites },
+            { key: 'mine', label: t.diary.searchTabs.mine },
           ]}
           value={tab}
           onChange={setTab}
           accessibilityLabel={t.diary.searchTitle}
           testID="search-tabs"
         />
+        {tab === 'mine' && !pickForScan && !pickForRecipe ? (
+          <View style={styles.createRow}>
+            <View style={styles.flex}>
+              <Button
+                label={t.diary.createFood}
+                variant="secondary"
+                onPress={() =>
+                  router.push({ pathname: '/diario/novo-alimento', params: { date, meal } })
+                }
+                testID="search-create-food"
+              />
+            </View>
+            <View style={styles.flex}>
+              <Button
+                label={t.diary.createRecipe}
+                variant="secondary"
+                onPress={() => router.push({ pathname: '/diario/receita', params: { date, meal } })}
+                testID="search-create-recipe"
+              />
+            </View>
+          </View>
+        ) : null}
       </View>
       <FlatList
         data={results}
@@ -105,6 +143,11 @@ export default function SearchFoodScreen() {
             onPress={() => {
               if (pickForScan) {
                 useScanSession.getState().addFood(item, newId());
+                router.back();
+                return;
+              }
+              if (pickForRecipe) {
+                useRecipeDraft.getState().addFood(item);
                 router.back();
                 return;
               }
@@ -163,6 +206,7 @@ function FoodResult({ food, onPress }: { food: FoodRow; onPress: () => void }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { padding: spacing.two, gap: spacing.two },
+  createRow: { flexDirection: 'row', gap: spacing.one },
   list: { paddingHorizontal: spacing.two, paddingBottom: spacing.four, gap: spacing.one },
   empty: { fontSize: fontSize.body, textAlign: 'center', paddingVertical: spacing.three },
   result: {

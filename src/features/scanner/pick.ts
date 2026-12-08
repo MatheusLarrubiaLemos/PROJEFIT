@@ -15,3 +15,6 @@ export const FROM_SCANNER = 'scanner';
 export function isFromScanner(params: object | undefined): boolean {
   return params !== undefined && 'from' in params && params.from === FROM_SCANNER;
 }
+
+/** Parâmetro da busca aberta pelo editor de receita: o alimento tocado vira ingrediente. */
+export const RECIPE_PICK = 'recipe';
