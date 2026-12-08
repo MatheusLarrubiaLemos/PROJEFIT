@@ -85,7 +85,7 @@ describe('Fase 9 — calibração do gasto no Progresso', () => {
   it('sem dados suficientes: explica o que falta', async () => {
     addWeight(db(), { date: today, weightKg: 80 });
     await renderRouter('./src/app', { initialUrl: '/progresso' });
-    expect(screen.getByTestId('adaptive-progress').props.children).toBe(a.progress(0, 0)); // a janela termina ontem: hoje não está marcado
+    expect(screen.getByTestId('adaptive-progress').props.children).toBe(a.progress(28, 0, 0)); // a janela termina ontem: hoje não está marcado
   });
 
   it('4 semanas completas com peso estável: sugere, aceita e volta à fórmula', async () => {

@@ -53,6 +53,14 @@ describe('receitas e refeições salvas', () => {
     expect(again.items).toHaveLength(1);
     expect(listRecipes(db, 'meal')).toHaveLength(1);
 
+    // repetir a mesma refeição salva duas vezes: cada vez, itens novos no diário
+    addItemsToMeal(db, again.items, '2026-12-01', 'lunch');
+    addItemsToMeal(db, again.items, '2026-12-01', 'dinner');
+    const logged = listLogByDate(db, '2026-12-01');
+    expect(logged.map((e) => e.meal)).toEqual(['lunch', 'dinner']);
+    expect(new Set(logged.map((e) => e.id)).size).toBe(2);
+    expect(logged.map((e) => e.id)).not.toContain(again.items[0]?.id);
+
     deleteRecipe(db, saved.id);
     expect(getRecipe(db, saved.id)).toBeUndefined();
     expect(listRecipes(db, 'meal')).toHaveLength(0);

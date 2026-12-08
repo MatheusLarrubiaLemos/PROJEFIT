@@ -134,8 +134,17 @@ export function addItemsToMeal(
   const base = Date.now();
   db.transaction((tx) => {
     items.forEach((item, i) => {
+      // Campos um a um: um item de refeição salva traz `id`/`recipeId`, que não podem ir junto
+      // (o item do diário precisa de um id novo a cada vez).
       addLogEntry(tx, {
-        ...item,
+        foodId: item.foodId,
+        name: item.name,
+        brand: item.brand,
+        amount: item.amount,
+        unit: item.unit,
+        servingLabel: item.servingLabel,
+        nutrients: item.nutrients,
+        source: item.source,
         createdAt: new Date(base + i).toISOString(),
         date,
         meal,

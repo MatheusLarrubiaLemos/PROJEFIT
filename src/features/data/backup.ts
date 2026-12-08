@@ -5,13 +5,18 @@
  *   receitas e refeições salvas, alimentos criados/lidos/baixados, favoritos e "usado por último"
  *   da TACO, histórico do scanner e preferências. Fica de fora a fila de fotos (imagens grandes)
  *   e o que é do aparelho (versão da TACO embutida, identificador do aparelho no scanner).
- * - Restaurar confere o arquivo inteiro (zod) antes de mexer no banco e troca tudo numa transação:
- *   arquivo inválido não apaga nada.
+ * - Restaurar confere o arquivo inteiro (zod + regras do app) antes de mexer no banco e troca tudo
+ *   numa transação: arquivo inválido não apaga nada. A fila de fotos fica como está.
  */
 import { and, eq, ne, notInArray } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { ageOnDate, isValidIsoDate } from '@/core/age';
+import { computeDailyTargets } from '@/core/daily-targets';
 import { NUTRIENT_CODES } from '@/core/nutrients';
+import { isAgeAllowed } from '@/core/safety';
+import { validateMacroSplit, WEEKLY_RATE_OPTIONS } from '@/core/targets';
+import type { IsoDate } from '@/core/types';
 import {
   ACTIVITY_LEVELS,
   BASIS,
@@ -39,6 +44,8 @@ import {
 } from '@/db/schema';
 import { TACO_VERSION_KEY } from '@/db/seed-taco';
 import type { AppDb } from '@/db/types';
+import { HEIGHT_RANGE_CM, MAX_AGE_YEARS, WEIGHT_RANGE_KG } from '@/features/onboarding/schemas';
+import { toProfileInput } from '@/features/profile/profile-input';
 import { DEVICE_ID_KEY } from '@/features/scanner/save';
 
 export const BACKUP_APP = 'projefit';
@@ -47,29 +54,34 @@ export const BACKUP_VERSION = 1;
 /** Preferências que são do aparelho, não da pessoa: nem vão no backup nem são apagadas. */
 const DEVICE_SETTINGS = [TACO_VERSION_KEY, DEVICE_ID_KEY];
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const timestamp = z.string().min(10).max(40);
+const isoDate = z.string().refine(isValidIsoDate);
+const timestamp = z
+  .string()
+  .max(40)
+  .refine((v) => !Number.isNaN(Date.parse(v)));
 const nullableText = z.string().max(2000).nullable();
 const id = z.string().min(1).max(200);
 const finite = z.number().finite();
 const nutrientMap = z.partialRecord(z.enum(NUTRIENT_CODES), finite);
-const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const inRange = (r: { min: number; max: number }) => finite.min(r.min).max(r.max);
+const positive = finite.positive();
 
 const profileSchema = z.object({
   id: z.number().int(),
   sex: z.enum(SEX),
   birthDate: isoDate,
-  heightCm: finite,
+  heightCm: inRange(HEIGHT_RANGE_CM),
   activityLevel: z.enum(ACTIVITY_LEVELS),
   goal: z.enum(GOALS),
-  targetWeightKg: finite.nullable(),
-  weeklyRateKg: finite,
+  targetWeightKg: inRange(WEIGHT_RANGE_KG).nullable(),
+  weeklyRateKg: finite.refine((v) => WEEKLY_RATE_OPTIONS.some((r) => Math.abs(r - v) < 1e-9)),
   energyMethod: z.enum(ENERGY_METHODS),
   macroPreset: z.enum(MACRO_PRESETS),
   customMacros: z.object({ proteinPct: finite, carbsPct: finite, fatPct: finite }).nullable(),
   pregnantOrLactating: z.boolean(),
-  maintenanceOverrideKcal: finite.nullable(),
-  waterGoalMl: z.number().int().nullable(),
+  maintenanceOverrideKcal: positive.nullable(),
+  waterGoalMl: z.number().int().positive().nullable(),
   autoLogScans: z.boolean(),
   mealsConfig: z.object({
     snacksEnabled: z.boolean(),
@@ -89,9 +101,9 @@ const profileSchema = z.object({
 const weightSchema = z.object({
   id,
   date: isoDate,
-  weightKg: finite,
-  waistCm: finite.nullable(),
-  bodyFatPct: finite.nullable(),
+  weightKg: inRange(WEIGHT_RANGE_KG),
+  waistCm: positive.nullable(),
+  bodyFatPct: positive.nullable(),
   note: nullableText,
   createdAt: timestamp,
 });
@@ -226,16 +238,45 @@ export function createBackup(db: AppDb, exportedAt: string): Backup {
 
 export type ParsedBackup = { ok: true; backup: Backup } | { ok: false; reason: 'json' | 'format' };
 
-/** Lê o texto do arquivo: JSON válido e no formato do backup. */
-export function parseBackup(text: string): ParsedBackup {
+/**
+ * Regras que o formato sozinho não pega: idade permitida hoje, divisão de macros válida e, por
+ * fim, as metas calculáveis com o perfil e o último peso (um arquivo editado à mão não pode deixar
+ * o app sem conseguir abrir as telas).
+ */
+function isUsable(backup: Backup, today: IsoDate): boolean {
+  const [row] = backup.data.profile;
+  if (!row) return true;
+  const age = ageOnDate(row.birthDate, today);
+  if (!isAgeAllowed(age) || age > MAX_AGE_YEARS) return false;
+  if (
+    row.macroPreset === 'custom' &&
+    !(row.customMacros && validateMacroSplit(row.customMacros).valid)
+  ) {
+    return false;
+  }
+  const latest = [...backup.data.weights].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+  )[0];
+  if (!latest) return true;
+  try {
+    computeDailyTargets(toProfileInput(row), latest.weightKg, today);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Lê o texto do arquivo: JSON válido, no formato do backup e com dados que o app consegue usar. */
+export function parseBackup(text: string, today: IsoDate): ParsedBackup {
   let json: unknown;
   try {
-    json = JSON.parse(text.replace(/^﻿/, ''));
+    json = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
     return { ok: false, reason: 'json' };
   }
   const parsed = backupSchema.safeParse(json);
-  return parsed.success ? { ok: true, backup: parsed.data } : { ok: false, reason: 'format' };
+  if (!parsed.success || !isUsable(parsed.data, today)) return { ok: false, reason: 'format' };
+  return { ok: true, backup: parsed.data };
 }
 
 /**
@@ -243,15 +284,18 @@ export function parseBackup(text: string): ParsedBackup {
  * nem "usado por último"; os alimentos de outras fontes vão embora.
  */
 export function deleteAllData(db: AppDb): void {
-  db.transaction((tx) => wipe(tx));
+  db.transaction((tx) => {
+    tx.delete(scanQueue).run();
+    wipe(tx);
+  });
 }
 
+/** Tudo o que o backup traz de volta (a fila de fotos não entra no backup, então fica). */
 function wipe(db: AppDb): void {
   db.delete(logEntries).run();
   db.delete(weightEntries).run();
   db.delete(waterEntries).run();
   db.delete(scans).run();
-  db.delete(scanQueue).run();
   db.delete(diaryDays).run();
   db.delete(recipeItems).run();
   db.delete(recipes).run();

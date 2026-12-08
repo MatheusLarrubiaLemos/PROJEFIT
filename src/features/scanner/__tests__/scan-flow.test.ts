@@ -7,6 +7,7 @@
 import { scaleNutrients } from '@/core/portion';
 import { getFood, listRecentFoods } from '@/db/repositories/foods';
 import { listLogByDate } from '@/db/repositories/log';
+import { enqueueScan, listQueue } from '@/db/repositories/scan-queue';
 import { listScans } from '@/db/repositories/scans';
 import type { FoodRow } from '@/db/schema';
 import { seedTaco } from '@/db/seed-taco';
@@ -233,5 +234,24 @@ describe('scanner de ponta a ponta (sem rede)', () => {
     const first = getDeviceId(db);
     expect(first).toMatch(/^[A-Za-z0-9-]{8,64}$/);
     expect(getDeviceId(db)).toBe(first);
+  });
+});
+
+describe('fila de fotos', () => {
+  it('a foto sai da fila só quando a análise dá certo', async () => {
+    const queued = enqueueScan(db, {
+      ...target,
+      imageBase64: photo.mode === 'photo' ? photo.image.data : '',
+      width: 10,
+      height: 10,
+    });
+    const fromQueue: ScanInputDraft = { ...photo, mode: 'photo', queueId: queued.id };
+    await runScan(db, fromQueue, target, {
+      analyze: async () => ({ ok: false, code: 'offline', message: 'sem rede' }),
+    });
+    expect(listQueue(db).map((r) => r.id)).toEqual([queued.id]);
+    await runScan(db, fromQueue, target, { analyze: viaServer(okScan) });
+    expect(useScanSession.getState().phase).toBe('done');
+    expect(listQueue(db)).toEqual([]);
   });
 });

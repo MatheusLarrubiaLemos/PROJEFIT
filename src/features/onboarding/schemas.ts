@@ -17,7 +17,7 @@ import type { OnboardingDraft } from './store';
 /** Faixas aceitas nos campos (sanidade da digitação, não números de saúde). */
 export const HEIGHT_RANGE_CM = { min: 120, max: 230 } as const;
 export const WEIGHT_RANGE_KG = { min: 30, max: 300 } as const;
-const MAX_AGE_YEARS = 120;
+export const MAX_AGE_YEARS = 120;
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>;
 

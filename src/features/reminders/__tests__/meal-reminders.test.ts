@@ -51,6 +51,18 @@ describe('lembretes de refeição', () => {
     expect(mocked.scheduleNotificationAsync).not.toHaveBeenCalled();
   });
 
+  it('falha no meio: cancela o que já tinha agendado', async () => {
+    mocked.scheduleNotificationAsync
+      .mockResolvedValueOnce('ok' as never)
+      .mockRejectedValueOnce(new Error('falhou'));
+    await expect(
+      applyMealReminders({ ...DEFAULT_MEAL_REMINDERS, breakfast: '07:00', dinner: '19:00' }),
+    ).rejects.toThrow('falhou');
+    // 4 cancelamentos antes + 4 depois da falha
+    expect(mocked.cancelScheduledNotificationAsync).toHaveBeenCalledTimes(8);
+    expect(mocked.cancelScheduledNotificationAsync).toHaveBeenLastCalledWith('meal-reminder-snack');
+  });
+
   it('grava e lê; ignora valores estranhos', async () => {
     const db = await createTestDb();
     expect(getMealReminders(db)).toEqual(DEFAULT_MEAL_REMINDERS);

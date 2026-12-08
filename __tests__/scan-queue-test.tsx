@@ -90,7 +90,7 @@ describe('Fase 9 — fila de fotos', () => {
     expect(screen.queryByTestId('review-queue')).toBeNull();
   });
 
-  it('pela fila: excluir e analisar agora (sai da fila e abre a revisão)', async () => {
+  it('pela fila: excluir e analisar agora (falhou: continua na fila)', async () => {
     const a = enqueueScan(db(), {
       date: today,
       meal: 'lunch',
@@ -114,11 +114,12 @@ describe('Fase 9 — fila de fotos', () => {
     expect(listQueue(db()).map((r) => r.id)).toEqual([b.id]);
 
     await fireEvent.press(screen.getByTestId(`queue-analyze-${b.id}`));
-    expect(listQueue(db())).toEqual([]);
     expect(screen).toHavePathname('/scanner/revisar');
     await waitFor(() => expect(screen.getByTestId('review-error')).toBeTruthy());
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    // sem internet de novo: pode guardar outra vez
-    expect(screen.getByTestId('review-queue')).toBeTruthy();
+    // sem internet de novo: a foto continua na fila, e "Analisar depois" não duplica
+    expect(listQueue(db()).map((r) => r.id)).toEqual([b.id]);
+    await fireEvent.press(screen.getByTestId('review-queue'));
+    expect(listQueue(db()).map((r) => r.id)).toEqual([b.id]);
   });
 });

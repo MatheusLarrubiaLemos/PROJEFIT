@@ -85,7 +85,7 @@ export function DataCard() {
       return;
     }
     if (text === null) return;
-    const parsed = parseBackup(text);
+    const parsed = parseBackup(text, today);
     if (!parsed.ok) {
       setError(parsed.reason === 'json' ? d.restoreInvalidJson : d.restoreInvalidFormat);
       return;

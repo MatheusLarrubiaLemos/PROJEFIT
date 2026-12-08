@@ -182,10 +182,12 @@ export function macroSplitFor(preset: MacroPreset, custom?: MacroSplit | null): 
 
 /** Piso de proteína: 0,8 g × min(peso atual, peso no IMC 25). */
 export const PROTEIN_FLOOR_G_PER_KG = 0.8;
+/** O piso usa no máximo o peso deste IMC (quem está acima usa esse peso de referência). */
+export const PROTEIN_FLOOR_MAX_BMI = 25;
 
 export function proteinFloorG(weightKg: number, heightCm: number): number {
   assertPositive(weightKg, 'peso');
-  return PROTEIN_FLOOR_G_PER_KG * Math.min(weightKg, weightForBmi(25, heightCm));
+  return PROTEIN_FLOOR_G_PER_KG * Math.min(weightKg, weightForBmi(PROTEIN_FLOOR_MAX_BMI, heightCm));
 }
 
 export interface MacroTargets {

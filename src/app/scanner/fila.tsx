@@ -21,8 +21,7 @@ const photoUri = (row: QueueRow) => `data:image/jpeg;base64,${row.imageBase64}`;
 
 /**
  * Fotos para analisar depois (Fase 9): tiradas sem internet (ou quando a análise falhou).
- * "Analisar agora" tira a foto da fila e abre a revisão; se falhar de novo, a revisão oferece
- * guardar outra vez.
+ * "Analisar agora" abre a revisão; a foto sai da fila só quando a análise dá certo.
  */
 export default function ScanQueueScreen() {
   const db = useDb();
@@ -34,7 +33,6 @@ export default function ScanQueueScreen() {
   const q = t.scanner.queue;
 
   const analyze = once((row: QueueRow) => {
-    mutate(db, (d) => deleteQueued(d, row.id));
     void runScan(
       db,
       {
@@ -43,6 +41,7 @@ export default function ScanQueueScreen() {
         previewUri: photoUri(row),
         width: row.width,
         height: row.height,
+        queueId: row.id,
       },
       { date: row.date, meal: row.meal },
     );

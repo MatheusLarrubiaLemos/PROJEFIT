@@ -111,15 +111,18 @@ export default function ReviewScanScreen() {
             label={t.scanner.queue.later}
             variant="secondary"
             onPress={() => {
-              mutate(db, (d) =>
-                enqueueScan(d, {
-                  date,
-                  meal,
-                  imageBase64: input.image.data,
-                  width: input.width ?? 0,
-                  height: input.height ?? 0,
-                }),
-              );
+              // Foto que já veio da fila continua lá (não duplica).
+              if (!input.queueId) {
+                mutate(db, (d) =>
+                  enqueueScan(d, {
+                    date,
+                    meal,
+                    imageBase64: input.image.data,
+                    width: input.width ?? 0,
+                    height: input.height ?? 0,
+                  }),
+                );
+              }
               showToast(t.scanner.queue.queued);
               useScanSession.getState().reset();
               router.dismissTo('/');

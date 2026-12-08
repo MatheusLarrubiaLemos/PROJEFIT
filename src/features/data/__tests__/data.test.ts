@@ -14,6 +14,7 @@ import { DEVICE_ID_KEY } from '@/features/scanner/save';
 import { createBackup, deleteAllData, parseBackup, restoreBackup } from '../backup';
 import { csvCell, csvNumber, diaryCsv, weightsCsv } from '../csv';
 
+const TODAY = '2026-12-08';
 let db: AppDb;
 
 function fill(target: AppDb) {
@@ -97,6 +98,9 @@ describe('CSV', () => {
     expect(csvCell('a;b')).toBe('"a;b"');
     expect(csvCell('diz "oi"')).toBe('"diz ""oi"""');
     expect(csvCell('linha\nnova')).toBe('"linha\nnova"');
+    expect(csvCell('=1+1')).toBe("'=1+1");
+    expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
+    expect(csvCell(-2.5)).toBe('-2,5');
     expect(csvNumber(1234.5)).toBe('1234,5');
     expect(csvNumber(0.1 + 0.2)).toBe('0,3');
   });
@@ -132,7 +136,7 @@ describe('backup', () => {
     seedTaco(other);
     setSetting(other, DEVICE_ID_KEY, 'aparelho-b');
     addWeight(other, { date: '2025-01-01', weightKg: 99 });
-    const parsed = parseBackup(JSON.stringify(backup));
+    const parsed = parseBackup(JSON.stringify(backup), TODAY);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     restoreBackup(other, parsed.backup);
@@ -157,13 +161,47 @@ describe('backup', () => {
   });
 
   it('arquivo inválido não passa', () => {
-    expect(parseBackup('{')).toEqual({ ok: false, reason: 'json' });
-    expect(parseBackup('{"app":"outro"}')).toEqual({ ok: false, reason: 'format' });
+    expect(parseBackup('{', TODAY)).toEqual({ ok: false, reason: 'json' });
+    expect(parseBackup('{"app":"outro"}', TODAY)).toEqual({ ok: false, reason: 'format' });
     const backup = createBackup(db, '2026-12-08T10:00:00.000Z');
-    expect(parseBackup(JSON.stringify({ ...backup, version: 2 })).ok).toBe(false);
+    expect(parseBackup(JSON.stringify({ ...backup, version: 2 }), TODAY).ok).toBe(false);
     const broken = { ...backup, data: { ...backup.data, weights: [{ id: 'x', date: 'ontem' }] } };
-    expect(parseBackup(JSON.stringify(broken)).ok).toBe(false);
-    expect(parseBackup(`﻿${JSON.stringify(backup)}`).ok).toBe(true);
+    expect(parseBackup(JSON.stringify(broken), TODAY).ok).toBe(false);
+    expect(parseBackup(`﻿${JSON.stringify(backup)}`, TODAY).ok).toBe(true);
+  });
+
+  it('dados que o app não consegue usar não passam (arquivo editado à mão)', () => {
+    fill(db);
+    const backup = createBackup(db, '2026-12-08T10:00:00.000Z');
+    const [profileRow] = backup.data.profile;
+    if (!profileRow) throw new Error('sem perfil');
+    const withProfile = (patch: Partial<typeof profileRow>) =>
+      JSON.stringify({
+        ...backup,
+        data: { ...backup.data, profile: [{ ...profileRow, ...patch }] },
+      });
+    expect(parseBackup(withProfile({}), TODAY).ok).toBe(true);
+    expect(parseBackup(withProfile({ birthDate: '2015-01-01' }), TODAY).ok).toBe(false);
+    expect(parseBackup(withProfile({ birthDate: '2026-02-30' }), TODAY).ok).toBe(false);
+    expect(parseBackup(withProfile({ heightCm: 0 }), TODAY).ok).toBe(false);
+    expect(parseBackup(withProfile({ maintenanceOverrideKcal: 0 }), TODAY).ok).toBe(false);
+    expect(parseBackup(withProfile({ weeklyRateKg: 3 }), TODAY).ok).toBe(false);
+    expect(
+      parseBackup(
+        withProfile({
+          macroPreset: 'custom',
+          customMacros: { proteinPct: 50, carbsPct: 50, fatPct: 50 },
+        }),
+        TODAY,
+      ).ok,
+    ).toBe(false);
+    expect(parseBackup(JSON.stringify({ ...backup, exportedAt: 'ontem!!' }), TODAY).ok).toBe(false);
+  });
+
+  it('restaurar não mexe na fila de fotos (ela não vai no backup)', () => {
+    fill(db);
+    restoreBackup(db, createBackup(db, '2026-12-08T10:00:00.000Z'));
+    expect(db.select().from(scanQueue).all()).toHaveLength(1);
   });
 
   it('falha no meio da restauração não apaga nada', () => {

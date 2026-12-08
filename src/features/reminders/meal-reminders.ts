@@ -62,13 +62,30 @@ export async function applyMealReminders(
 ): Promise<ReminderResult> {
   if (!remindersSupported()) return 'unsupported';
   const Notifications = loadNotifications();
-  for (const meal of MEALS) {
-    await Notifications.cancelScheduledNotificationAsync(notificationId(meal)).catch(
-      () => undefined,
-    );
-  }
+  const cancelAll = async () => {
+    for (const meal of MEALS) {
+      await Notifications.cancelScheduledNotificationAsync(notificationId(meal)).catch(
+        () => undefined,
+      );
+    }
+  };
+  await cancelAll();
   if (!hasMealReminders(reminders)) return 'disabled';
   if (!(await ensureNotificationPermission(prompt))) return 'denied';
+  try {
+    await scheduleAll(Notifications, reminders);
+  } catch (error) {
+    // Nada pela metade: se um falhar, nenhum fica agendado (a tela volta tudo para desligado).
+    await cancelAll();
+    throw error;
+  }
+  return 'scheduled';
+}
+
+async function scheduleAll(
+  Notifications: ReturnType<typeof loadNotifications>,
+  reminders: MealReminders,
+): Promise<void> {
   for (const meal of MEALS) {
     const time = reminders[meal];
     if (time === null) continue;
@@ -89,5 +106,4 @@ export async function applyMealReminders(
       },
     });
   }
-  return 'scheduled';
 }

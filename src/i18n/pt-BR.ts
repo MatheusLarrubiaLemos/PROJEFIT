@@ -556,10 +556,10 @@ export const ptBR = {
   progress: {
     adaptive: {
       title: 'Calibração do gasto',
-      requirements: (share: string, weighings: string) =>
-        `Com 3 a 4 semanas de registro, o app compara o que você comeu com a tendência do seu peso e sugere o seu gasto real. Precisa de pelo menos ${share} dos dias marcados como completos no diário e ${weighings} pesagens no período.`,
-      progress: (days: number, weighings: number) =>
-        `Nos últimos 28 dias: ${plural(days, 'dia completo', 'dias completos')} e ${plural(weighings, 'pesagem', 'pesagens')}.`,
+      requirements: (share: string, weighings: string, minDays: number, maxDays: number) =>
+        `Com ${minDays} a ${maxDays} dias de registro, o app compara o que você comeu com a tendência do seu peso e sugere o seu gasto real. Precisa de pelo menos ${share} dos dias marcados como completos no diário e ${weighings} pesagens no período.`,
+      progress: (windowDays: number, days: number, weighings: number) =>
+        `Nos últimos ${windowDays} dias: ${plural(days, 'dia completo', 'dias completos')} e ${plural(weighings, 'pesagem', 'pesagens')}.`,
       suggestion: (value: string) => `Seu gasto real parece ser ~${value}.`,
       basis: (intake: string, days: number, change: string, trendDays: number, formula: string) =>
         `Média de ${intake} em ${plural(days, 'dia completo', 'dias completos')}; tendência do peso: ${change} em ${plural(trendDays, 'dia', 'dias')}. A fórmula dá ${formula}.`,
@@ -1020,10 +1020,10 @@ export const ptBR = {
     macrosTitle: 'Macronutrientes',
     macroLine: (name: string, kcal: string, pct: string, kcalPerGram: string, grams: string) =>
       `${name} = ${kcal} × ${pct}% ÷ ${kcalPerGram} kcal/g = ${grams} g`,
-    proteinFloor: (g: string) =>
-      `Piso de proteína: 0,8 g por kg (até o peso do IMC 25) = ${g}. A energia que faltava saiu do carboidrato.`,
-    macrosNote: (protein: string, carbs: string, fat: string) =>
-      `Faixas aceitáveis de energia (AMDR, IOM): proteína ${protein}, carboidrato ${carbs}, gordura ${fat}. Álcool tem 7 kcal/g e não tem meta.`,
+    proteinFloor: (perKg: string, bmi: string, g: string) =>
+      `Piso de proteína: ${perKg} g por kg (até o peso do IMC ${bmi}) = ${g}. A energia que faltava saiu do carboidrato.`,
+    macrosNote: (protein: string, carbs: string, fat: string, alcohol: string) =>
+      `Faixas aceitáveis de energia (AMDR, IOM): proteína ${protein}, carboidrato ${carbs}, gordura ${fat}. Álcool tem ${alcohol} kcal/g e não tem meta.`,
     othersTitle: 'Outras metas do dia',
     fiber: (g: string, who: string) =>
       `Fibra: ${g} (a maior entre a AI do IOM para sexo e idade e os ${who} da OMS).`,

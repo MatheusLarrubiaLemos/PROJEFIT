@@ -7,13 +7,18 @@ import { NUTRIENT_CODES, NUTRIENTS } from '@/core/nutrients';
 import type { LogEntry, WeightEntry } from '@/db/schema';
 import { t } from '@/i18n';
 
-const BOM = '﻿';
+const BOM = '\uFEFF';
 const SEP = ';';
 
-/** Célula: entre aspas quando tem separador, aspas ou quebra de linha. */
+/**
+ * Célula: entre aspas quando tem separador, aspas ou quebra de linha. Nomes vêm do Open Food
+ * Facts, da IA e da pessoa: um texto que pareça fórmula não pode virar fórmula na planilha.
+ */
 export function csvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '';
-  const text = typeof value === 'number' ? csvNumber(value) : value;
+  // Texto que começa como fórmula (=, +, -, @, tab) vira texto puro na planilha (apóstrofo).
+  const text =
+    typeof value === 'number' ? csvNumber(value) : /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[;"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

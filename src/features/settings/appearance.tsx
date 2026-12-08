@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useDb } from '@/db/db-context';
@@ -23,10 +23,13 @@ export function saveThemePreference(db: AppDb, preference: ThemePreference): voi
   setSetting(db, SETTING_KEY, preference);
 }
 
+/** Antes da pintura no cliente (sem piscar o tema do sistema); no servidor, efeito comum. */
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 /** Leva a preferência gravada para o store do tema (também depois de restaurar ou apagar). */
 export function ThemeSync() {
   const preference = useDbQuery((d) => getThemePreference(d));
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     useThemePreference.setState({ preference });
   }, [preference]);
   return null;

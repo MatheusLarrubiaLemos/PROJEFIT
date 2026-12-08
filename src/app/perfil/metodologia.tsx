@@ -14,6 +14,8 @@ import {
   KCAL_PER_KG,
   MAX_DAILY_DEFICIT_KCAL,
   MAX_WEEKLY_RATE_FRACTION,
+  PROTEIN_FLOOR_G_PER_KG,
+  PROTEIN_FLOOR_MAX_BMI,
   WHO_FIBER_G,
 } from '@/core/targets';
 import { TREND_ALPHA_PER_DAY } from '@/core/weight-trend';
@@ -99,10 +101,21 @@ export default function MethodologyScreen() {
           <Card title={m.macrosTitle} testID="methodology-macros">
             {macroRows.map((text) => line(text))}
             {targets.macros.proteinFloorApplied
-              ? note(m.proteinFloor(formatGrams(targets.macros.proteinG)))
+              ? note(
+                  m.proteinFloor(
+                    formatNumber(PROTEIN_FLOOR_G_PER_KG, 1),
+                    String(PROTEIN_FLOOR_MAX_BMI),
+                    formatGrams(targets.macros.proteinG),
+                  ),
+                )
               : null}
             {note(
-              m.macrosNote(amdrRange(AMDR.protein), amdrRange(AMDR.carbs), amdrRange(AMDR.fat)),
+              m.macrosNote(
+                amdrRange(AMDR.protein),
+                amdrRange(AMDR.carbs),
+                amdrRange(AMDR.fat),
+                String(KCAL_PER_GRAM.alcohol),
+              ),
             )}
           </Card>
           <Card title={m.othersTitle}>

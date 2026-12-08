@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import type { Meal } from '@/core/meals';
 import type { IsoDate } from '@/core/types';
 import { notifyDbChanged } from '@/db/live';
+import { deleteQueued } from '@/db/repositories/scan-queue';
 import type { FoodRow } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { t } from '@/i18n';
@@ -39,6 +40,8 @@ export type ScanInputDraft =
       /** Tamanho da foto reduzida (guardado na fila para analisar depois). */
       width?: number;
       height?: number;
+      /** Veio da fila de fotos: sai da fila só quando a análise der certo. */
+      queueId?: string;
     }
   | { mode: 'text'; text: string };
 
@@ -145,6 +148,8 @@ export async function runScan(
   const mode: ScanMode = input.mode;
   if (outcome.ok) recordScanResult(db, mode, outcome.data, latencyMs);
   else recordScanError(db, mode, outcome.code, latencyMs);
+  // Foto da fila analisada: não precisa mais esperar (falhou → continua na fila).
+  if (outcome.ok && input.mode === 'photo' && input.queueId) deleteQueued(db, input.queueId);
   notifyDbChanged();
   // ...mas o resultado antigo não substitui o da análise atual.
   if (useScanSession.getState().attempt !== attempt) return;

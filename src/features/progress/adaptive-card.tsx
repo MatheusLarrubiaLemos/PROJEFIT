@@ -1,7 +1,9 @@
 import { StyleSheet, Text } from 'react-native';
 
 import {
+  ADAPTIVE_MAX_DAYS,
   ADAPTIVE_MIN_COMPLETE_SHARE,
+  ADAPTIVE_MIN_DAYS,
   ADAPTIVE_MIN_WEIGHINGS,
   ADAPTIVE_MAX_DEVIATION,
 } from '@/core/adaptive-tdee';
@@ -62,10 +64,12 @@ export function AdaptiveCard({
             a.requirements(
               formatPct(ADAPTIVE_MIN_COMPLETE_SHARE * 100),
               String(ADAPTIVE_MIN_WEIGHINGS),
+              ADAPTIVE_MIN_DAYS,
+              ADAPTIVE_MAX_DAYS,
             ),
           )}
           {note(
-            a.progress(result.window.completeDays, result.window.weighings),
+            a.progress(result.window.days, result.window.completeDays, result.window.weighings),
             'adaptive-progress',
           )}
         </>
