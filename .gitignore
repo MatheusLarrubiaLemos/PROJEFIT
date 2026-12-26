@@ -54,3 +54,8 @@ eval/photos/
 eval/results/
 # arquivos brutos baixados (TACO etc.)
 data/raw/
+# chaves e segredos: nunca vão para o GitHub
+*.pfx
+*.keystore
+*.cofre
+jwt-secret.txt
